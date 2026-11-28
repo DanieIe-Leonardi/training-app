@@ -455,7 +455,7 @@ button,a,[data-go],[data-tab],[data-a]{touch-action:manipulation}
 /* ---------- 3.2: personalizzazione, record, timer ---------- */
 .pgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
 @media(max-width:520px){.pgrid{grid-template-columns:repeat(4,1fr)}}
-.pdot{position:relative;aspect-ratio:1;min-height:32px;display:grid;place-items:center;border-radius:50%}
+.pdot{position:relative;aspect-ratio:1;min-height:16px;display:grid;place-items:center;border-radius:50%}
 .pdot i{width:62%;height:62%;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 .pdot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pdot .pr{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .5s var(--spring)}
@@ -857,6 +857,7 @@ function viewDay(id){
   h+=D.e.map(e=>`<div class="ex" role="group" aria-label="${esc(e.n)}, ${esc(e.g)}" style="--c:${col(e.g)}" id="x_${e.id}"><div class="ex-h"><div class="ex-t"><b>${esc(e.n)}</b><span><i></i>${esc(e.g)}${M&&e.tr?' · '+e.s.length+'×'+e.tr:''}${e.note?', '+esc(e.note):''}</span></div><span class="ex-btns"><button class="ico" data-a="plates" data-e="${e.id}" aria-label="${tr('Calcolatore dischi','Plate calculator')}">${ic('plates')}</button><button class="ico" data-a="max" data-e="${e.id}" aria-label="${tr('Calcolatore massimale','Max calculator')}">${ic('calc')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></span></div>
     ${e.s.map((s,i)=>setHtml(e,s,i)).join('')}
     <div class="ex-f">${M?'':`<button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button>`}<span class="grow"></span><span id="xd_${e.id}">${xdelta(e)}</span></div></div>`).join('');
+  if(D.e.length)h+=`<button class="btn-ghost block" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button>`;
   return h;
 }
 const xdelta=e=>{const v=exDelta(e);return v==null?'':`<span class="delta ${v>0?'up':v<0?'down':''}">${ic(v>0?'up':v<0?'down':'minus')}${v>0?'+':''}${Math.round(v)}%</span>`};
@@ -939,10 +940,7 @@ function viewSettings(){
   <div class="card"><h4>${tr('Colore dell\'app','App color')}</h4><p class="desc">${tr('Vale sia in tema chiaro che scuro. Cambia anche l\'icona dell\'app.','Works in light and dark theme. Also changes the app icon.')}</p><div class="pgrid" role="radiogroup" aria-label="${tr('Colore dell\'app','App color')}">${Object.entries(THEMES).map(([k,t])=>{const nm=L()=='en'?ACCENT_EN[k]:ACCENT_LBL[k],on=k==curAccent();return `<button class="pdot ${on?'on':''}" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}" role="radio" aria-checked="${on}" aria-label="${nm}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></button>`}).join('')}</div><p class="desc" style="margin:10px 0 0"><b style="color:var(--ink)">${L()=='en'?ACCENT_EN[curAccent()]:ACCENT_LBL[curAccent()]}</b></p></div>
   <div class="card"><h4>${tr('Personalizzazione','Customization')}</h4>
    <div class="opt-row"><span>${tr('Dimensione testo','Text size')}</span>${sg('fs',[[.92,'S'],[1,'M'],[1.12,'L'],[1.25,'XL']],S.ui.fs)}</div>
-   <div class="opt-row"><span>Font</span>${sg('font',[['sans','Sans'],['serif','Serif'],['mono','Mono']],S.ui.font)}</div>
-   <div class="opt-row"><span>${tr('Angoli','Corners')}</span>${sg('radius',[[0,'0'],[8,'8'],[16,'16'],[24,'24']],S.ui.radius)}</div>
    <div class="opt-row"><span>${tr('Densità','Density')}</span>${sg('dens',[['compact',tr('Compatta','Compact')],['normal',tr('Normale','Normal')],['comfy',tr('Comoda','Comfy')]],S.ui.dens)}</div>
-   <div class="opt-row"><span>${tr('Animazioni','Animations')}</span>${sg('motion',[['reduced',tr('Ridotte','Reduced')],['normal',tr('Normali','Normal')]],S.ui.motion)}</div>
    <div class="opt-row"><span>${tr('Unità dei carichi','Load units')}</span>${sg('unit',[['kg','kg'],['lb','lb']],S.ui.unit)}</div></div>
   <div class="card"><h4>${tr('Cosa vedere in Home','What to show on Home')}</h4><p class="desc">${tr('Tocca per mostrare o nascondere le sezioni.','Tap to show or hide sections.')}</p><div class="chips">${tg('weight',tr('Peso','Weight'))}${tg('stats',tr('Statistiche','Stats'))}${tg('list',tr('Lista allenamenti','Workout list'))}${tg('streak',tr('Costanza','Consistency'))}${M?tg('banner',tr('Promemoria settimana','Week reminder')):tg('top',tr('Migliori progressi','Best progress'))}</div></div>
   <div class="card"><h4>${tr('Recupero tra le serie','Rest between sets')}</h4><p class="desc">${tr('Su ogni serie tocca il cronometro e scegli il tempo (30s, 1m, 1m 30s, 2m, 3m, 4m, 5m o quello che vuoi). Se non lo usi, il recupero vale 2:00. Se lo fermi prima, conta il tempo trascorso. Le formule di miglioramento tengono conto del recupero.','On each set tap the stopwatch and pick a time (30s, 1m, 1m 30s, 2m, 3m, 4m, 5m or custom). If you do not use it, rest counts as 2:00. If you stop it early, elapsed time counts. Improvement formulas take rest into account.')}</p></div>
@@ -1001,8 +999,7 @@ function route(){
   }
   v.classList.remove('view-enter');if(!keep){void v.offsetWidth;v.classList.add('view-enter')}
   const fab=$('fab');fab.hidden=!(p=='home'||p=='workouts'||p=='day'||!p);
-  if(p=='day'){const D=S.days.find(d=>d.id==id),le=D&&D.e.at(-1);
-    if(le&&!isM()){fab.dataset.a='adds';fab.dataset.e=le.id;fab.setAttribute('aria-label','Aggiungi serie')}else{fab.dataset.a='newex';delete fab.dataset.e;fab.setAttribute('aria-label','Aggiungi esercizio')}}
+  if(p=='day'){fab.dataset.a='newex';delete fab.dataset.e;fab.setAttribute('aria-label','Aggiungi esercizio')}
   else{fab.dataset.a='newday';delete fab.dataset.e;fab.setAttribute('aria-label','Nuovo allenamento')}
   fab.innerHTML=ic('plus');
   window.scrollTo(0,keep?sy:(back?(route.sc[raw]||0):0));
@@ -1079,7 +1076,7 @@ function recRow(x){
   const p=x.p,hs=p.h.slice(-12),mx=Math.max(...hs.map(q=>q.e),1);
   const bars=hs.map((q,i)=>{const hg=Math.max(4,Math.round(38*q.e/mx));return `<rect x="${i*13}" y="${40-hg}" width="9" height="${hg}" rx="3" fill="${col(x.e.g)}" opacity="${i==hs.length-1?1:.45}"><title>${fmtD(q.d)}: ${Math.round(toU(q.e))} ${uL()}</title></rect>`}).join('');
   return `<div class="card rec"><div class="rec-h">${exIcon(x.e.g)}<div class="t"><b>${esc(x.e.n)}</b><span>${esc(x.d.n)} · ${fmtD(p.d)}</span></div><div class="rec-b">${prBadge(prTxt(p.e))}</div></div>
-  <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${fmt(Math.round(toU(p.e)*10)/10)}<small> ${uL()}</small></b><span>${tr('Massimale teorico (Epley)','Estimated 1RM (Epley)')}</span></div><div class="stat"><b>${fmt(rU(p.w))}<small> ${uL()}</small></b><span>${tr('Miglior serie','Best set')}: ${fmt(p.r)} rep</span></div></div>
+  <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${fmt(Math.round(toU(p.e)*10)/10)}<small> ${uL()}</small></b><span>${tr('Massimale teorico (Epley)','Estimated max (Epley)')}</span></div><div class="stat"><b>${fmt(rU(p.w))}<small> ${uL()}</small></b><span>${tr('Miglior serie','Best set')}: ${fmt(p.r)} rep</span></div></div>
   ${hs.length>1?`<svg class="recbars" viewBox="0 0 ${hs.length*13-4} 40" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${tr('Progressione del record','Record progression')}">${bars}</svg>`:''}</div>`;
 }
 function recordsHtml(){
@@ -1105,10 +1102,10 @@ function calcSheet(eid,mode){
   const foot=`<span class="grow"></span><button class="btn-gold" data-a="closesheet">${tr('Chiudi','Close')}</button>`;
   if(mode=='plates')
     sheet(tr('Dischi','Plates')+' · '+esc(e.n),
-     `<div class="fg"><label for="cq-t">${tr('Quali dischi metto per','Which plates for')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-t" data-calc="1" value="${esc(w0)}" autocomplete="off"></div><div id="cq-plates"></div>`,foot);
+     `<p class="desc" style="margin-top:0">${tr('Scrivi il peso totale che vuoi caricare, bilanciere compreso: ti dice quanti dischi mettere su ogni lato.','Enter the total weight you want to load, bar included: it tells you how many plates to put on each side.')}</p><div class="fg"><label for="cq-t">${tr('Peso totale da caricare','Total weight to load')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-t" data-calc="1" value="${esc(w0)}" autocomplete="off"></div><div id="cq-plates"></div>`,foot);
   else
     sheet(tr('Massimale','Max')+' · '+esc(e.n),
-     `<div class="g2" style="margin-top:16px"><div class="fg"><label for="cq-r">${tr('Rep','Reps')}</label><input type="text" inputmode="decimal" id="cq-r" data-calc="1" value="${esc(r0)}" autocomplete="off"></div><div class="fg"><label for="cq-w">${tr('Massimale teorico da','Estimated max from')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-w" data-calc="1" value="${esc(w0)}" autocomplete="off"></div></div><div id="cq-max"></div>`,foot);
+     `<p class="desc" style="margin-top:0">${tr('Scrivi quante rep fai e con che peso: la stima usa la formula di Epley. La barra sotto confronta la stima con il tuo record; le percentuali sono i carichi di lavoro possibili.','Enter how many reps you do and with what weight: the estimate uses the Epley formula. The bar below compares the estimate with your record; the percentages are possible working loads.')}</p><div class="g2" style="margin-top:16px"><div class="fg"><label for="cq-r">${tr('Rep','Reps')}</label><input type="text" inputmode="decimal" id="cq-r" data-calc="1" value="${esc(r0)}" autocomplete="off"></div><div class="fg"><label for="cq-w">${tr('Peso della serie','Set weight')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-w" data-calc="1" value="${esc(w0)}" autocomplete="off"></div></div><div id="cq-max"></div>`,foot);
   calcRender();
 }
 function calcRender(){
@@ -1123,7 +1120,7 @@ function calcRender(){
         const maxP=Math.max(...S.ui.plates[U]);let Lx='',Rx='',xo=0;
         res.out.forEach(p=>{const hg=Math.round(22+46*p/maxP),wd=p>=maxP/2?10:7;Lx+=`<rect x="${96-xo-wd}" y="${40-hg/2}" width="${wd}" height="${hg}" rx="2"/>`;Rx+=`<rect x="${204+xo}" y="${40-hg/2}" width="${wd}" height="${hg}" rx="2"/>`;xo+=wd+2});
         pe.innerHTML=`<svg class="barsvg" viewBox="0 0 300 80" role="img" aria-label="${tr('Bilanciere con i dischi','Barbell with plates')}"><rect x="6" y="37" width="288" height="6" rx="3" class="bs-bar"/><rect x="96" y="30" width="8" height="20" rx="2" class="bs-bar"/><rect x="196" y="30" width="8" height="20" rx="2" class="bs-bar"/><g class="bs-pl">${Lx}${Rx}</g></svg>
-        <p class="desc" style="margin:0"><b style="color:var(--ink)">${tr('Per lato','Per side')}:</b> ${res.out.length?res.out.map(r1).join(' + '):tr('solo bilanciere','bar only')} · ${tr('bilanciere','bar')} ${S.ui.bar[U]} ${U}${res.rest>0?`<br>${tr('Non esatto: mancano','Not exact: missing')} ${r1(res.rest)} ${U}`:''}</p>`;
+        <p class="desc" style="margin:0"><b style="color:var(--ink)">${tr('Totale','Total')} ${r1(t)} ${U}</b> = ${tr('bilanciere','bar')} ${S.ui.bar[U]} ${U} + ${res.out.length?res.out.map(r1).join(' + '):'0'} ${U} ${tr('per lato','per side')}${res.rest>0?`<br>${tr('Attenzione: con i dischi che hai non torna esatto, mancherebbero','Note: with your plates it cannot be exact, missing')} ${r1(res.rest)} ${U}`:''}</p>`;
       }
     }
   }
@@ -1131,9 +1128,9 @@ function calcRender(){
     if(!(w>0&&r>0))me.innerHTML='';
     else{
       const m=e1(w,r),rec=S.pr[CQ]?toU(S.pr[CQ].e):0,top=Math.max(m,rec)||m,pw=Math.round(100*m/top);
-      me.innerHTML=`<div class="max"><div class="max-n"><b>${fmt(Math.round(m*10)/10)}</b> ${U}<span>${tr('Massimale teorico (Epley)','Estimated 1RM (Epley)')}</span></div>
+      me.innerHTML=`<div class="max"><div class="max-n"><b>${fmt(Math.round(m*10)/10)}</b> ${U}<span>${tr('Massimale teorico (Epley)','Estimated max (Epley)')}</span></div>
        <svg class="gauge" viewBox="0 0 300 26" role="img" aria-label="${tr('Massimale rispetto al record','Max compared with record')}: ${pw}%"><rect x="0" y="9" width="300" height="8" rx="4" class="gb-bg"/><rect x="0" y="9" width="${3*pw}" height="8" rx="4" class="gb-fg"/></svg>
-       <p class="desc" style="margin:0 0 8px">${rec?tr('Record','Record')+' '+fmt(Math.round(rec*10)/10)+' '+U+' · ':''}${pw}%</p>
+       <p class="desc" style="margin:0 0 8px">${rec?tr('Record','Record')+' '+fmt(Math.round(rec*10)/10)+' '+U+' · ':''}${pw}% ${tr('del massimo tra record e stima','of the highest of record and estimate')}</p>
        <div class="max-t">${[95,90,85,80,70,60].map(q=>`<span>${q}% · ${fmt(Math.round(m*q/10)/10)}</span>`).join('')}</div></div>`;
     }
   }
@@ -1180,7 +1177,7 @@ function obFinish(){
   toast(tr('Benvenuto, ','Welcome, ')+S.profile.name+'!');
 }
 const FONTS={sans:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sans-serif",serif:"Georgia,'Times New Roman',Cambria,serif",mono:"ui-monospace,'SF Mono',Menlo,Consolas,'Roboto Mono',monospace"},DENS={compact:.8,normal:1,comfy:1.2};
-function applyUi(){if(!S)return;const r=document.documentElement,u=S.ui;r.style.setProperty('--font',FONTS[u.font]||FONTS.sans);r.style.setProperty('--r',u.radius+'px');r.style.setProperty('--dens',DENS[u.dens]||1);if(u.motion=='reduced')r.setAttribute('data-motion','reduced');else r.removeAttribute('data-motion')}
+function applyUi(){if(!S)return;const r=document.documentElement,u=S.ui;r.style.setProperty('--font',FONTS.sans);r.style.setProperty('--r','24px');r.style.setProperty('--dens',DENS[u.dens]||1);r.removeAttribute('data-motion')}
 function applyFs(){const v=$('view');if(v&&S)v.style.zoom=S.ui.fs==1?'':S.ui.fs;applyUi()}
 const MAINT_ID=8801;
 const maintBanner=()=>{if(!isM()||!S.days.length||!S.ui.hs.banner)return false;const n=new Date(),h=n.getHours();return n.getDay()===0&&h>=14&&h<20&&S.mc!==dkey()};
