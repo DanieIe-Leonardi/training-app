@@ -22,8 +22,17 @@ NOVITA 3.0
   tempo trascorso. A parità di prestazione, meno recupero = punteggio piu' alto.
 - RIR rimosso.
 - Allenamenti: ora mostra tutti gli esercizi.
-- Allenamenti assegnabili a un giorno della settimana e pulsante "Distribuisci
-  nella settimana"; la Home propone quello previsto per oggi.
 - Personalizzazione: lingua, colore, tema, dimensione del testo, sezioni della Home.
 - Plugin Android nativo RestTimer (scripts/RestTimerPlugin.java), installato
   automaticamente da scripts/patch-android.js durante la build.
+
+NOVITA 3.1
+- Layout corretto con testo "Grande" (Progress e Impostazioni).
+- Tutte le schede a comparsa si chiudono trascinando verso il basso la barretta
+  in alto (o il titolo); funziona anche il tasto indietro di Android.
+- Mantenimento: progressione misurata con la "forza stimata" (carichi piu' alti
+  o recuperi piu' brevi a parita' di rep), serie con piu' carico/meno recupero,
+  settimane di fila sopra il 90% e grafico della forza stimata nello Storico.
+- Notifica del recupero a tendina (heads-up, senza suono) all'avvio, poi resta
+  nel pannello con il conto alla rovescia; avviso sonoro a fine recupero.
+- Rimossa l'assegnazione degli allenamenti ai giorni della settimana.

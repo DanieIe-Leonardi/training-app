@@ -18,7 +18,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /** Notifica "Recupero" con conto alla rovescia gestito dal sistema (cronometro), anche ad app in background. */
 @CapacitorPlugin(name = "RestTimer")
 public class RestTimerPlugin extends Plugin {
-    private static final String CH = "rest_timer_live";
+    private static final String CH = "rest_timer_live2";
     private static final int NID = 4242;
 
     @PluginMethod
@@ -31,8 +31,11 @@ public class RestTimerPlugin extends Plugin {
         if (left <= 0) { call.resolve(); return; }
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-            NotificationChannel ch = new NotificationChannel(CH, "Recupero", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel ch = new NotificationChannel(CH, "Recupero", NotificationManager.IMPORTANCE_HIGH);
             ch.setShowBadge(false);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
             nm.createNotificationChannel(ch);
         }
         Intent i = new Intent(c, MainActivity.class);
@@ -43,6 +46,8 @@ public class RestTimerPlugin extends Plugin {
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title)
             .setContentText(text)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(true)
