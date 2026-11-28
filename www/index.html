@@ -455,7 +455,7 @@ button,a,[data-go],[data-tab],[data-a]{touch-action:manipulation}
 /* ---------- 3.2: personalizzazione, record, timer ---------- */
 .pgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:8px}
 @media(max-width:520px){.pgrid{grid-template-columns:repeat(4,1fr)}}
-.pdot{position:relative;aspect-ratio:1;min-height:48px;display:grid;place-items:center;border-radius:50%}
+.pdot{position:relative;aspect-ratio:1;min-height:32px;display:grid;place-items:center;border-radius:50%}
 .pdot i{width:62%;height:62%;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 .pdot svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pdot .pr{fill:none;stroke:var(--c);stroke-width:3;stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset .5s var(--spring)}
@@ -615,6 +615,7 @@ function trackSet(e,i){
 /* ---------- icone (SVG, nessuna emoji) ---------- */
 const P={
  calc:'<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 7h8M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',
+ plates:'<path d="M2 12h20"/><rect x="4" y="7" width="3.5" height="10" rx="1"/><rect x="7.5" y="4.5" width="3.5" height="15" rx="1"/><rect x="13" y="4.5" width="3.5" height="15" rx="1"/><rect x="16.5" y="7" width="3.5" height="10" rx="1"/>',
  home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  dumb:'<path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/>',
  list:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
@@ -728,7 +729,7 @@ function badge(k){return k==null?'':k?ic('up'):ic('minus')}
 const bdCls=k=>k==null?'':k?'good':'bad';
 function toast(msg,label,fn){const t=$('toast');t.innerHTML=`<span>${esc(msg)}</span>${label?`<button id="toast-a">${esc(label)}</button>`:''}`;t.classList.add('show');if(label)$('toast-a').onclick=()=>{fn();t.classList.remove('show')};clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),label?5500:2200)}
 function undoable(msg){const snap=JSON.stringify(S);flush();toast(msg,tr('Annulla','Undo'),()=>{S=norm(JSON.parse(snap));flush();route()})}
-function sheet(title,body,foot){const r=$('sheet-root');r.innerHTML=`<div class="modal" id="mdl"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"><i></i></div><div class="sheet-h"><h3>${esc(title)}</h3><button class="ico" data-a="closesheet" aria-label="${tr('Chiudi','Close')}">${ic('close')}</button></div>${body}<div class="sheet-f">${foot}</div></div></div>`;$('mdl').addEventListener('click',e=>{if(e.target.id=='mdl')closeSheet()});const i=r.querySelector('input[type=text]');if(i&&!i.value)setTimeout(()=>i.focus(),120)}
+function sheet(title,body,foot){const r=$('sheet-root');r.innerHTML=`<div class="modal" id="mdl"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"><i></i></div><div class="sheet-h"><h3>${esc(title)}</h3><button class="ico" data-a="closesheet" aria-label="${tr('Chiudi','Close')}">${ic('close')}</button></div>${body}<div class="sheet-f">${foot}</div></div></div>`;$('mdl').addEventListener('click',e=>{if(e.target.id=='mdl')closeSheet()})}
 function closeSheet(){const r=$('sheet-root'),m=r.firstElementChild;document.body.classList.remove('kb');if(!m||m.classList.contains('out'))return;m.classList.add('out');setTimeout(()=>{if(m.parentNode===r)r.innerHTML=''},230)}
 const greet=()=>{const h=new Date().getHours();return h<12?tr('Buongiorno','Good morning'):h<18?tr('Buon pomeriggio','Good afternoon'):tr('Buonasera','Good evening')};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -853,7 +854,7 @@ function viewDay(id){
   <div class="daybar"><div class="prog"><i id="day-prog" style="transform:scaleX(${t?f/t:0})"></i></div><b id="day-cnt">${f}/${t} ${tr('serie','sets')}</b></div>
   <p class="hint">${ic('timer')}${tr('Tocca il cronometro di una serie per far partire il recupero: tempo e formule si aggiornano da soli. Senza cronometro il recupero vale 2:00.','Tap a set\'s stopwatch to start rest: time and formulas update by themselves. Without the stopwatch rest counts as 2:00.')}</p>`;
   if(!D.e.length)h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Questo allenamento è vuoto.<br>Aggiungi il primo esercizio.','This workout is empty.<br>Add your first exercise.')}</p><button class="btn-gold" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button></div>`;
-  h+=D.e.map(e=>`<div class="ex" role="group" aria-label="${esc(e.n)}, ${esc(e.g)}" style="--c:${col(e.g)}" id="x_${e.id}"><div class="ex-h"><div class="ex-t"><b>${esc(e.n)}</b><span><i></i>${esc(e.g)}${M&&e.tr?' · '+e.s.length+'×'+e.tr:''}${e.note?', '+esc(e.note):''}</span></div><span class="ex-btns"><button class="ico" data-a="calc" data-e="${e.id}" aria-label="${tr('Calcolatore dischi e massimale','Plate and max calculator')}">${ic('calc')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></span></div>
+  h+=D.e.map(e=>`<div class="ex" role="group" aria-label="${esc(e.n)}, ${esc(e.g)}" style="--c:${col(e.g)}" id="x_${e.id}"><div class="ex-h"><div class="ex-t"><b>${esc(e.n)}</b><span><i></i>${esc(e.g)}${M&&e.tr?' · '+e.s.length+'×'+e.tr:''}${e.note?', '+esc(e.note):''}</span></div><span class="ex-btns"><button class="ico" data-a="plates" data-e="${e.id}" aria-label="${tr('Calcolatore dischi','Plate calculator')}">${ic('plates')}</button><button class="ico" data-a="max" data-e="${e.id}" aria-label="${tr('Calcolatore massimale','Max calculator')}">${ic('calc')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></span></div>
     ${e.s.map((s,i)=>setHtml(e,s,i)).join('')}
     <div class="ex-f">${M?'':`<button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button>`}<span class="grow"></span><span id="xd_${e.id}">${xdelta(e)}</span></div></div>`).join('');
   return h;
@@ -946,7 +947,7 @@ function viewSettings(){
   <div class="card"><h4>${tr('Cosa vedere in Home','What to show on Home')}</h4><p class="desc">${tr('Tocca per mostrare o nascondere le sezioni.','Tap to show or hide sections.')}</p><div class="chips">${tg('weight',tr('Peso','Weight'))}${tg('stats',tr('Statistiche','Stats'))}${tg('list',tr('Lista allenamenti','Workout list'))}${tg('streak',tr('Costanza','Consistency'))}${M?tg('banner',tr('Promemoria settimana','Week reminder')):tg('top',tr('Migliori progressi','Best progress'))}</div></div>
   <div class="card"><h4>${tr('Recupero tra le serie','Rest between sets')}</h4><p class="desc">${tr('Su ogni serie tocca il cronometro e scegli il tempo (30s, 1m, 1m 30s, 2m, 3m, 4m, 5m o quello che vuoi). Se non lo usi, il recupero vale 2:00. Se lo fermi prima, conta il tempo trascorso. Le formule di miglioramento tengono conto del recupero.','On each set tap the stopwatch and pick a time (30s, 1m, 1m 30s, 2m, 3m, 4m, 5m or custom). If you do not use it, rest counts as 2:00. If you stop it early, elapsed time counts. Improvement formulas take rest into account.')}</p></div>
   <div class="card"><h4>${tr('Durante l\'allenamento','During workouts')}</h4><div class="chips">${tu('keep',tr('Schermo sempre acceso','Keep screen on'))}${tu('haptic',tr('Vibrazione tattile','Haptic feedback'))}${tu('restAlert',tr('Notifica di recupero','Rest notification'))}</div></div>
-  <div class="card"><h4>${tr('Dischi e bilanciere','Plates and bar')}</h4><p class="desc">${tr('Li usa il calcolatore dentro ogni esercizio (icona calcolatrice).','Used by the calculator inside each exercise (calculator icon).')}</p>
+  <div class="card"><h4>${tr('Dischi e bilanciere','Plates and bar')}</h4><p class="desc">${tr('Li usano i calcolatori dentro ogni esercizio (icone bilanciere e calcolatrice).','Used by the calculators inside each exercise (barbell and calculator icons).')}</p>
    <div class="opt-row"><span>${tr('Bilanciere','Bar')}</span><div class="seg">${BARS[U].map(v=>`<button data-a="barset" data-v="${v}" class="${S.ui.bar[U]==v?'on':''}">${v} ${U}</button>`).join('')}</div></div>
    <div class="chips" style="margin-top:10px">${PLO[U].map(v=>{const on=S.ui.plates[U].includes(v);return `<button class="chip ${on?'on':''}" data-a="platetog" data-v="${v}" aria-pressed="${on}">${on?ic('check'):''}${v}</button>`}).join('')}</div></div>
   <div class="card"><h4>${tr('Notifiche','Notifications')}</h4><p class="desc">${tr('Il promemoria "Termina la settimana" vale solo per la scheda Mantenimento e arriva la domenica pomeriggio.','The "End the week" reminder only applies to the Maintenance plan and arrives on Sunday afternoon.')}</p><div class="chips">${tu('maint',tr('Promemoria Mantenimento','Maintenance reminder'))}</div><div class="opt-row" style="margin-top:12px"><span>${tr('Orario','Time')}</span>${sg('mh',['14:00','14:30','16:00','18:00'].map(x=>[x,x]),S.ui.mh)}</div></div>
@@ -1097,37 +1098,44 @@ function platesFor(total){
   for(const p of pl){while(side+1e-9>=p){out.push(p);side-=p}}
   return{out,rest:Math.round(side*2*100)/100,bar};
 }
-function calcSheet(eid){
+function calcSheet(eid,mode){
   const {e}=findE(eid);if(!e)return;CQ=eid;
   const done=e.s.filter(x=>has(x.c)),src=done.length?done.reduce((a,b)=>e1(b.c[1],b.c[0])>e1(a.c[1],a.c[0])?b:a).c:((e.s.find(x=>has(x.p))||{}).p||null);
   const w0=src?rU(src[1]):'',r0=src?src[0]:'';
-  sheet(tr('Calcolatore','Calculator')+' · '+esc(e.n),
-   `<div class="fg"><label for="cq-t">${tr('Quali dischi metto per','Which plates for')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-t" data-calc="1" value="${esc(w0)}" autocomplete="off"></div><div id="cq-plates"></div>
-    <div class="g2" style="margin-top:16px"><div class="fg"><label for="cq-r">${tr('Rep','Reps')}</label><input type="text" inputmode="decimal" id="cq-r" data-calc="1" value="${esc(r0)}" autocomplete="off"></div><div class="fg"><label for="cq-w">${tr('Massimale teorico da','Estimated max from')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-w" data-calc="1" value="${esc(w0)}" autocomplete="off"></div></div><div id="cq-max"></div>`,
-   `<span class="grow"></span><button class="btn-gold" data-a="closesheet">${tr('Chiudi','Close')}</button>`);
+  const foot=`<span class="grow"></span><button class="btn-gold" data-a="closesheet">${tr('Chiudi','Close')}</button>`;
+  if(mode=='plates')
+    sheet(tr('Dischi','Plates')+' · '+esc(e.n),
+     `<div class="fg"><label for="cq-t">${tr('Quali dischi metto per','Which plates for')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-t" data-calc="1" value="${esc(w0)}" autocomplete="off"></div><div id="cq-plates"></div>`,foot);
+  else
+    sheet(tr('Massimale','Max')+' · '+esc(e.n),
+     `<div class="g2" style="margin-top:16px"><div class="fg"><label for="cq-r">${tr('Rep','Reps')}</label><input type="text" inputmode="decimal" id="cq-r" data-calc="1" value="${esc(r0)}" autocomplete="off"></div><div class="fg"><label for="cq-w">${tr('Massimale teorico da','Estimated max from')} (${uL()})</label><input type="text" inputmode="decimal" id="cq-w" data-calc="1" value="${esc(w0)}" autocomplete="off"></div></div><div id="cq-max"></div>`,foot);
   calcRender();
 }
 function calcRender(){
-  const pe=$('cq-plates'),me=$('cq-max');if(!pe||!me)return;
-  const t=num($('cq-t').value),r=num($('cq-r').value),w=num($('cq-w').value),U=uL(),r1=v=>fmt(Math.round(v*100)/100);
-  if(!(t>0))pe.innerHTML='';
-  else{
-    const res=platesFor(t);
-    if(!res)pe.innerHTML=`<p class="desc">${tr('Meno del peso del bilanciere','Below the bar weight')} (${S.ui.bar[U]} ${U}).</p>`;
+  const pe=$('cq-plates'),me=$('cq-max');if(!pe&&!me)return;
+  const t=$('cq-t')?num($('cq-t').value):null,r=$('cq-r')?num($('cq-r').value):null,w=$('cq-w')?num($('cq-w').value):null,U=uL(),r1=v=>fmt(Math.round(v*100)/100);
+  if(pe){
+    if(!(t>0))pe.innerHTML='';
     else{
-      const maxP=Math.max(...S.ui.plates[U]);let Lx='',Rx='',xo=0;
-      res.out.forEach(p=>{const hg=Math.round(22+46*p/maxP),wd=p>=maxP/2?10:7;Lx+=`<rect x="${96-xo-wd}" y="${40-hg/2}" width="${wd}" height="${hg}" rx="2"/>`;Rx+=`<rect x="${204+xo}" y="${40-hg/2}" width="${wd}" height="${hg}" rx="2"/>`;xo+=wd+2});
-      pe.innerHTML=`<svg class="barsvg" viewBox="0 0 300 80" role="img" aria-label="${tr('Bilanciere con i dischi','Barbell with plates')}"><rect x="6" y="37" width="288" height="6" rx="3" class="bs-bar"/><rect x="96" y="30" width="8" height="20" rx="2" class="bs-bar"/><rect x="196" y="30" width="8" height="20" rx="2" class="bs-bar"/><g class="bs-pl">${Lx}${Rx}</g></svg>
-      <p class="desc" style="margin:0"><b style="color:var(--ink)">${tr('Per lato','Per side')}:</b> ${res.out.length?res.out.map(r1).join(' + '):tr('solo bilanciere','bar only')} · ${tr('bilanciere','bar')} ${S.ui.bar[U]} ${U}${res.rest>0?`<br>${tr('Non esatto: mancano','Not exact: missing')} ${r1(res.rest)} ${U}`:''}</p>`;
+      const res=platesFor(t);
+      if(!res)pe.innerHTML=`<p class="desc">${tr('Meno del peso del bilanciere','Below the bar weight')} (${S.ui.bar[U]} ${U}).</p>`;
+      else{
+        const maxP=Math.max(...S.ui.plates[U]);let Lx='',Rx='',xo=0;
+        res.out.forEach(p=>{const hg=Math.round(22+46*p/maxP),wd=p>=maxP/2?10:7;Lx+=`<rect x="${96-xo-wd}" y="${40-hg/2}" width="${wd}" height="${hg}" rx="2"/>`;Rx+=`<rect x="${204+xo}" y="${40-hg/2}" width="${wd}" height="${hg}" rx="2"/>`;xo+=wd+2});
+        pe.innerHTML=`<svg class="barsvg" viewBox="0 0 300 80" role="img" aria-label="${tr('Bilanciere con i dischi','Barbell with plates')}"><rect x="6" y="37" width="288" height="6" rx="3" class="bs-bar"/><rect x="96" y="30" width="8" height="20" rx="2" class="bs-bar"/><rect x="196" y="30" width="8" height="20" rx="2" class="bs-bar"/><g class="bs-pl">${Lx}${Rx}</g></svg>
+        <p class="desc" style="margin:0"><b style="color:var(--ink)">${tr('Per lato','Per side')}:</b> ${res.out.length?res.out.map(r1).join(' + '):tr('solo bilanciere','bar only')} · ${tr('bilanciere','bar')} ${S.ui.bar[U]} ${U}${res.rest>0?`<br>${tr('Non esatto: mancano','Not exact: missing')} ${r1(res.rest)} ${U}`:''}</p>`;
+      }
     }
   }
-  if(!(w>0&&r>0))me.innerHTML='';
-  else{
-    const m=e1(w,r),rec=S.pr[CQ]?toU(S.pr[CQ].e):0,top=Math.max(m,rec)||m,pw=Math.round(100*m/top);
-    me.innerHTML=`<div class="max"><div class="max-n"><b>${fmt(Math.round(m*10)/10)}</b> ${U}<span>${tr('Massimale teorico (Epley)','Estimated 1RM (Epley)')}</span></div>
-     <svg class="gauge" viewBox="0 0 300 26" role="img" aria-label="${tr('Massimale rispetto al record','Max compared with record')}: ${pw}%"><rect x="0" y="9" width="300" height="8" rx="4" class="gb-bg"/><rect x="0" y="9" width="${3*pw}" height="8" rx="4" class="gb-fg"/></svg>
-     <p class="desc" style="margin:0 0 8px">${rec?tr('Record','Record')+' '+fmt(Math.round(rec*10)/10)+' '+U+' · ':''}${pw}%</p>
-     <div class="max-t">${[95,90,85,80,70,60].map(q=>`<span>${q}% · ${fmt(Math.round(m*q/10)/10)}</span>`).join('')}</div></div>`;
+  if(me){
+    if(!(w>0&&r>0))me.innerHTML='';
+    else{
+      const m=e1(w,r),rec=S.pr[CQ]?toU(S.pr[CQ].e):0,top=Math.max(m,rec)||m,pw=Math.round(100*m/top);
+      me.innerHTML=`<div class="max"><div class="max-n"><b>${fmt(Math.round(m*10)/10)}</b> ${U}<span>${tr('Massimale teorico (Epley)','Estimated 1RM (Epley)')}</span></div>
+       <svg class="gauge" viewBox="0 0 300 26" role="img" aria-label="${tr('Massimale rispetto al record','Max compared with record')}: ${pw}%"><rect x="0" y="9" width="300" height="8" rx="4" class="gb-bg"/><rect x="0" y="9" width="${3*pw}" height="8" rx="4" class="gb-fg"/></svg>
+       <p class="desc" style="margin:0 0 8px">${rec?tr('Record','Record')+' '+fmt(Math.round(rec*10)/10)+' '+U+' · ':''}${pw}%</p>
+       <div class="max-t">${[95,90,85,80,70,60].map(q=>`<span>${q}% · ${fmt(Math.round(m*q/10)/10)}</span>`).join('')}</div></div>`;
+    }
   }
 }
 
@@ -1339,7 +1347,8 @@ document.addEventListener('click',ev=>{
    case 'rpre':{const v=+t.dataset.v;$('rp-m').value=Math.floor(v/60);$('rp-s').value=v%60;document.querySelectorAll('.presets .chip').forEach(c=>c.classList.toggle('on',+c.dataset.v==v));break}
    case 'rpgo':{const sec=Math.round((num($('rp-m').value)||0)*60+(num($('rp-s').value)||0));if(sec<5||sec>5999){toast(tr('Scegli un tempo tra 5 secondi e 99 minuti','Pick a time between 5 seconds and 99 minutes'));hap('warn');break}closeSheet();startRest(RP.e,RP.s,sec);break}
    case 'addrest':{if(R&&!R.done){R.end+=15000;R.sec+=15;restTick();nativeStart(R.label,Math.ceil((R.end-Date.now())/1000),R.end);hap(12)}break}
-   case 'calc':calcSheet(t.dataset.e);break;
+   case 'plates':calcSheet(t.dataset.e,'plates');break;
+   case 'max':calcSheet(t.dataset.e,'max');break;
    case 'uiset':{const k=t.dataset.k;let v=t.dataset.v;if(k=='fs'||k=='radius')v=+v;S.ui[k]=v;applyFs();flush();if(k=='mh')syncReminder();render();break}
    case 'uitog':{const k=t.dataset.k;S.ui[k]=S.ui[k]?0:1;if(k=='keep')keepAwake(false);flush();if(k=='maint')syncReminder();render();break}
    case 'platetog':{const v=+t.dataset.v,a=S.ui.plates[uL()],ix=a.indexOf(v);if(ix>=0){if(a.length>1)a.splice(ix,1)}else{a.push(v);a.sort((x,y)=>x-y)}flush();render();break}

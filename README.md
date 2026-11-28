@@ -36,7 +36,7 @@ git push origin main
 ```bash
 git init
 git branch -M main
-git remote add origin https://github.com/TUO_UTENTE/TUO_REPO.git
+git remote add origin https://github.com/DanieIe-Leonardi/training-app.git
 echo "node_modules/" > .gitignore   # evita di caricare node_modules
 git add -A
 git commit -m "Primo upload"
