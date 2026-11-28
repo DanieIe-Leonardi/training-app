@@ -1,0 +1,29 @@
+TRAINING - Allenamenti di forza
+================================
+
+INSTALLAZIONE APK
+Carica questa cartella su un repo GitHub (incluso .github). Si compila da solo:
+in "Releases" trovi Training.apk da scaricare direttamente.
+Tutto resta sul telefono: nessun account, nessun sito.
+
+NOVITA 3.0
+- Primo avvio guidato: lingua (Italiano/English), nome, sesso, altezza, peso,
+  tipo di scheda ed eventuale esempio. Il nome compare nel saluto della Home.
+- Due schede: PROGRESSO (serie fisse, rep che cambiano ogni settimana, confronto
+  con la volta scorsa) e MANTENIMENTO (serie e rep fisse: contano costanza e carichi).
+  Home e Progress si adattano alla scheda scelta. Cambiabile da Impostazioni.
+- Promemoria "Termina la settimana" (scheda Progresso): banner in Home e
+  notifica la domenica alle 9:00.
+- Peso giornaliero in Progress > Peso: grafico con curva di Fourier (trend +
+  armoniche), verdetto "dimagrisci / stabile / sali" in kg a settimana, BMI.
+- Timer di recupero: tocca il cronometro di una serie, scegli 30s, 1m, 1m 30s,
+  2m, 3m, 4m, 5m o un tempo libero. Notifica con conto alla rovescia di sistema.
+  Il recupero entra nelle formule: nessun timer = 2:00; se lo fermi prima conta il
+  tempo trascorso. A parità di prestazione, meno recupero = punteggio piu' alto.
+- RIR rimosso.
+- Allenamenti: ora mostra tutti gli esercizi.
+- Allenamenti assegnabili a un giorno della settimana e pulsante "Distribuisci
+  nella settimana"; la Home propone quello previsto per oggi.
+- Personalizzazione: lingua, colore, tema, dimensione del testo, sezioni della Home.
+- Plugin Android nativo RestTimer (scripts/RestTimerPlugin.java), installato
+  automaticamente da scripts/patch-android.js durante la build.
