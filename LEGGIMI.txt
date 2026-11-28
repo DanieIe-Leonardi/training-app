@@ -1,0 +1,64 @@
+TRAINING - Allenamenti di forza
+================================
+
+INSTALLAZIONE APK
+Carica questa cartella su un repo GitHub (incluso .github). Si compila da solo:
+in "Releases" trovi Training.apk da scaricare direttamente.
+Tutto resta sul telefono: nessun account, nessun sito.
+
+NOVITA 3.0
+- Primo avvio guidato: lingua (Italiano/English), nome, sesso, altezza, peso,
+  tipo di scheda ed eventuale esempio. Il nome compare nel saluto della Home.
+- Due schede: PROGRESSO (serie fisse, rep che cambiano ogni settimana, confronto
+  con la volta scorsa) e MANTENIMENTO (serie e rep fisse: contano costanza e carichi).
+  Home e Progress si adattano alla scheda scelta. Cambiabile da Impostazioni.
+- Promemoria "Termina la settimana": vedi NOVITA 3.2.
+- Peso giornaliero in Progress > Peso: grafico con curva di Fourier (trend +
+  armoniche), verdetto "dimagrisci / stabile / sali" in kg a settimana, BMI.
+- Timer di recupero: tocca il cronometro di una serie, scegli 30s, 1m, 1m 30s,
+  2m, 3m, 4m, 5m o un tempo libero. Notifica con conto alla rovescia di sistema.
+  Il recupero entra nelle formule: nessun timer = 2:00; se lo fermi prima conta il
+  tempo trascorso. A parità di prestazione, meno recupero = punteggio piu' alto.
+- RIR rimosso.
+- Allenamenti: ora mostra tutti gli esercizi.
+- Personalizzazione: lingua, colore, tema, dimensione del testo, sezioni della Home.
+- Plugin Android nativo RestTimer (scripts/RestTimerPlugin.java), installato
+  automaticamente da scripts/patch-android.js durante la build.
+
+NOVITA 3.1
+- Layout corretto con testo "Grande" (Progress e Impostazioni).
+- Tutte le schede a comparsa si chiudono trascinando verso il basso la barretta
+  in alto (o il titolo); funziona anche il tasto indietro di Android.
+- Mantenimento: progressione misurata con la "forza stimata" (carichi piu' alti
+  o recuperi piu' brevi a parita' di rep), serie con piu' carico/meno recupero,
+  settimane di fila sopra il 90% e grafico della forza stimata nello Storico.
+- Notifica del recupero a tendina (heads-up, senza suono) all'avvio, poi resta
+  nel pannello con il conto alla rovescia; avviso sonoro a fine recupero.
+- Rimossa l'assegnazione degli allenamenti ai giorni della settimana.
+
+NOVITA 3.2
+- 12 colori tema (nuovi: Indaco, Turchese, Lime, Arancio, Fucsia, Ardesia) con
+  icona dell'app dedicata. In Impostazioni sono una griglia di pallini con anello
+  sul colore scelto.
+- Personalizzazione: testo S/M/L/XL, font (Sans/Serif/Mono), raggio angoli
+  (0/8/16/24), densita' (compatta/normale/comoda), animazioni ridotte, unita'
+  kg/lb per i carichi, sezioni della Home, notifiche, dischi e bilanciere.
+  Tutto e' salvato nel backup (campo "ui" con versione).
+- Promemoria "Termina la settimana": SOLO scheda Mantenimento. Banner in Home e
+  notifica solo la domenica pomeriggio (banner dalle 14 alle 20; notifica alle
+  14:30, orario a scelta). Canale dedicato "weekly_maintenance", senza suono.
+  Con Mantenimento la chiusura automatica avviene la domenica alle 20:00.
+- "Chiudi la settimana ora" ora funziona anche quando la settimana non e' ancora
+  scaduta (prima non faceva nulla).
+- Timer di recupero: cerchio di avanzamento, +15s, Salta, rosso negli ultimi 5
+  secondi, annunci per screen reader a 30/10/5 s.
+- Haptic nativo (serie completata, fine recupero, errori), schermo sempre acceso
+  durante l'allenamento, permesso notifiche chiesto al primo avvio.
+- Record personali con badge SVG (medaglia con il massimale teorico inciso),
+  scheda "Record" in Progress con calendario di costanza a 52 settimane,
+  grafico a barre per esercizio e icona SVG per esercizio.
+- Suggerimento "Prossima volta" dopo ogni serie (+2,5 kg alto / +5 kg gambe, o +1 rep).
+- Calcolatore dischi e massimale teorico (Epley) in ogni esercizio.
+- Costanza in Home: giorni e settimane di fila, mini calendario.
+- Copia automatica giornaliera (ultime 7) in memoria interna, ripristinabile.
+- Consiglio di scarico dopo 14+ giorni senza allenarsi (banner, mai bloccante).
