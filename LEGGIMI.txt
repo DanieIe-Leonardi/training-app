@@ -101,3 +101,23 @@ NOVITA 3.4 (richiede il nuovo training-api)
 - Drop set: nuova grafica (etichetta Drop su riga propria, riquadro colorato per i campi).
 - Dimensione testo: solo S e M (L e XL tolti; chi aveva L/XL torna a M).
 - Corretto un errore che bloccava i pulsanti di accesso su un'installazione nuova.
+
+NOVITA 3.5 (per i gruppi multipli e l'attrezzo serve aggiornare anche training-api/lib/sanitize.php sul server)
+- Esercizi a tendina: chiusi di default; si aprono toccando il titolo (o il pulsante "Chiudi" in fondo).
+  Un esercizio appena aggiunto si apre da solo. A destra del titolo: contatore serie fatte (es. 1/3) e, quando
+  tutte le serie sono registrate, il tick di completamento dell'esercizio (quadrato pieno, diverso dal cerchio
+  di miglioramento della singola serie).
+- Note aggiuntive: riquadro dedicato sotto l'intestazione dell'esercizio, campo di testo piu' grande (200 caratteri).
+- Serie: riga piccola "Scorsa volta" sopra ai campi, con i valori allineati alle tre colonne (rep, peso, spot).
+- Drop set: si apre da solo nelle serie che lo avevano la volta scorsa, resta chiuso nelle altre; ha la sua riga
+  "Scorsa volta"; etichetta "Drop set" sulla serie e sull'esercizio (es. "Drop set - 2/3").
+- Piu' gruppi muscolari per esercizio (il primo scelto e' il principale e da' il colore). In Progress
+  l'esercizio conta in tutti i suoi gruppi.
+- Attrezzo per esercizio: manubri, bilanciere (corto 5 / 7,5 kg, lungo 15 / 20 kg), cavi, macchinario/nessuno.
+  Il calcolatore dischi usa il bilanciere scelto e non compare per manubri, cavi e macchinari.
+- Barra di navigazione in stile liquid glass, piu' trasparente.
+- Android: patch-android.js ora e' idempotente (non sovrascrive MainActivity), dichiara i permessi per gli
+  alarm esatti (avviso di fine recupero puntuale), aggiunge android:exported dove manca e fallisce con un
+  errore chiaro se qualcosa non torna. Icone adattive Android 8+ e rotonde; splash derivata dal colore di
+  capacitor.config.json. config.js segnala nella console un indirizzo API non valido.
+- CSS: sfondi di riserva per le WebView senza color-mix().

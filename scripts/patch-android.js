@@ -1,23 +1,36 @@
-// Patcha AndroidManifest.xml dopo `npx cap add android`:
-//  - rimuove LAUNCHER da MainActivity (per non avere icone duplicate)
-//  - aggiunge un activity-alias per ogni colore tema (icona dinamica)
+// Patcha il progetto Android dopo `npx cap add android`. Ogni passo e' idempotente: si puo' rilanciare
+// quante volte si vuole e un passo gia' fatto non blocca quelli successivi.
+//  - installa il plugin nativo RestTimer e lo registra in MainActivity (senza sovrascrivere codice tuo)
+//  - dichiara i permessi (notifiche, alarm esatti per l'avviso di fine recupero)
+//  - aggiunge lo scheme training:// (link nelle email di conferma / password dimenticata)
+//  - rimuove LAUNCHER da MainActivity e aggiunge un activity-alias per ogni colore tema (icona dinamica)
 // Uso: node scripts/patch-android.js
 'use strict';
 const fs = require('fs'), path = require('path');
 
+const PKG = 'it.training.app';
+const PKG_DIR = PKG.split('.');
 const COLORS = ['red', 'coral', 'orange', 'amber', 'yellow', 'lime', 'grass', 'emerald', 'teal', 'cyan',
   'sky', 'blue', 'indigo', 'violet', 'purple', 'magenta', 'pink', 'rose', 'brown', 'slate'];
 const DEFAULT = 'violet';
 const ROOT = path.join(__dirname, '..');
-const MANIFEST = path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+const MAIN_DIR = path.join(ROOT, 'android', 'app', 'src', 'main');
+const MANIFEST = path.join(MAIN_DIR, 'AndroidManifest.xml');
+const JAVA = path.join(MAIN_DIR, 'java', ...PKG_DIR);
+const cap = k => k[0].toUpperCase() + k.slice(1);
+const problems = [];
+const warn = msg => { console.log('ATTENZIONE: ' + msg); problems.push(msg); };
 
-if (!fs.existsSync(MANIFEST)) { console.log('AndroidManifest non trovato: salta patch.'); process.exit(0); }
+if (!fs.existsSync(MANIFEST)) { console.log('AndroidManifest non trovato: salta patch (lancia prima `npx cap add android`).'); process.exit(0); }
 
-// 0) plugin nativo RestTimer: notifica "Recupero" con conto alla rovescia di sistema
-const JAVA = path.join(ROOT, 'android', 'app', 'src', 'main', 'java', 'it', 'training', 'app');
+/* ---------- 1) plugin nativo RestTimer + MainActivity ---------- */
+const pluginSrc = path.join(__dirname, 'RestTimerPlugin.java');
+if (!fs.existsSync(pluginSrc)) { console.error('ERRORE: manca ' + pluginSrc); process.exit(1); }
 fs.mkdirSync(JAVA, { recursive: true });
-fs.copyFileSync(path.join(__dirname, 'RestTimerPlugin.java'), path.join(JAVA, 'RestTimerPlugin.java'));
-fs.writeFileSync(path.join(JAVA, 'MainActivity.java'), `package it.training.app;
+fs.copyFileSync(pluginSrc, path.join(JAVA, 'RestTimerPlugin.java'));
+
+const mainPath = path.join(JAVA, 'MainActivity.java');
+const mainTpl = `package ${PKG};
 
 import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
@@ -29,53 +42,101 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
     }
 }
-`);
-console.log('Plugin RestTimer installato.');
-
-let m = fs.readFileSync(MANIFEST, 'utf8');
-if (!m.includes('POST_NOTIFICATIONS')) {
-  m = m.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
-  fs.writeFileSync(MANIFEST, m);
+`;
+if (!fs.existsSync(mainPath)) {
+  fs.writeFileSync(mainPath, mainTpl);
+  console.log('MainActivity.java creata con il plugin RestTimer.');
+} else {
+  let j = fs.readFileSync(mainPath, 'utf8');
+  if (j.includes('registerPlugin(RestTimerPlugin.class)')) console.log('MainActivity.java: plugin gia\' registrato (non la tocco).');
+  else if (/super\.onCreate\(\w+\);/.test(j)) {
+    // MainActivity personalizzata: aggiungo solo la registrazione, il resto del codice resta com'e'
+    j = j.replace(/([ \t]*)(super\.onCreate\(\w+\);)/, '$1registerPlugin(RestTimerPlugin.class);\n$1$2');
+    fs.writeFileSync(mainPath, j);
+    console.log('MainActivity.java: aggiunta la registrazione del plugin.');
+  } else if (/public\s+class\s+MainActivity\s+extends\s+BridgeActivity\s*\{\s*\}/.test(j)) {
+    fs.writeFileSync(mainPath, mainTpl); // template vuoto di Capacitor: lo sostituisco
+    console.log('MainActivity.java (vuota) sostituita con quella che registra il plugin.');
+  } else warn('MainActivity.java e\' personalizzata e non so dove registrare RestTimerPlugin: aggiungi registerPlugin(RestTimerPlugin.class) prima di super.onCreate().');
 }
-// 0b) link training://verified e training://reset (dalle email di conferma account / password dimenticata)
-if (!m.includes('android:scheme="training"')) {
-  const mainRe = /(<activity\b[^>]*android:name="\.MainActivity"[\s\S]*?)(<\/activity>)/;
-  if (mainRe.test(m)) {
-    m = m.replace(mainRe, (all, a, b) => a + `    <intent-filter>
+
+/* ---------- 2) manifest ---------- */
+let m = fs.readFileSync(MANIFEST, 'utf8');
+const save = () => fs.writeFileSync(MANIFEST, m);
+
+// 2a) permessi. POST_NOTIFICATIONS: notifiche (Android 13+). Alarm esatti: senza, l'avviso di fine recupero
+// (programmato da local-notifications) ripiega su un alarm inesatto che con lo schermo spento puo' arrivare in ritardo.
+// SCHEDULE_EXACT_ALARM vale fino ad Android 12L, USE_EXACT_ALARM (concesso in automatico) da Android 13.
+const PERMS = [
+  ['android.permission.POST_NOTIFICATIONS', ''],
+  ['android.permission.SCHEDULE_EXACT_ALARM', ' android:maxSdkVersion="32"'],
+  ['android.permission.USE_EXACT_ALARM', ''],
+];
+for (const [name, extra] of PERMS) {
+  if (m.includes(`android:name="${name}"`)) continue;
+  if (!m.includes('<application')) { warn('tag <application> non trovato: permesso ' + name + ' non aggiunto'); continue; }
+  m = m.replace('<application', `<uses-permission android:name="${name}"${extra} />\n    <application`);
+  console.log('Permesso aggiunto: ' + name);
+}
+save();
+
+// 2b) individua l'activity principale (nome relativo o completo) e controlla android:exported
+const MAIN_RE = new RegExp(`<activity\\b[^>]*android:name="(?:\\.|${PKG.replace(/\./g, '\\.')}\\.)MainActivity"[\\s\\S]*?<\\/activity>`);
+const act = m.match(MAIN_RE);
+if (!act) warn('activity MainActivity non trovata nel manifest (intent-filter, LAUNCHER e alias NON patchati).');
+else {
+  let a = act[0];
+  const openTag = a.match(/^<activity\b[^>]*>/)[0];
+  if (!/android:exported=/.test(openTag)) {           // Android 12+: obbligatorio, altrimenti la build fallisce
+    a = a.replace(/^<activity\b/, '<activity android:exported="true"');
+    console.log('android:exported="true" aggiunto a MainActivity.');
+  }
+  // 2c) link training://verified e training://reset (email di conferma account / password dimenticata)
+  if (!/android:scheme="training"/.test(a)) {
+    a = a.replace(/<\/activity>$/, `    <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="training" />
             </intent-filter>
-        ` + b);
-    fs.writeFileSync(MANIFEST, m);
+        </activity>`);
     console.log('Intent-filter training:// aggiunto.');
-  } else console.log('ATTENZIONE: activity .MainActivity non trovata (link email)');
+  }
+  // 2d) niente LAUNCHER sull'activity: lo hanno gli alias (altrimenti icone doppie)
+  a = a.replace(/<category\s+android:name="android\.intent\.category\.LAUNCHER"\s*\/>/g, '');
+  m = m.replace(act[0], a);
+  save();
 }
-if (m.includes('MainActivityViolet')) { console.log('Manifest già patchato.'); process.exit(0); }
 
-// 1) rimuovi il category LAUNCHER dentro l'activity .MainActivity
-const actRe = /<activity\b[^>]*android:name="\.MainActivity"[\s\S]*?<\/activity>/;
-const act = m.match(actRe);
-if (act) {
-  const patched = act[0].replace(/<category\s+android:name="android\.intent\.category\.LAUNCHER"\s*\/>/g, '');
-  m = m.replace(act[0], patched);
-} else console.log('ATTENZIONE: activity .MainActivity non trovata');
-
-// 2) activity-alias per ogni colore
-const aliases = COLORS.map(k => `        <activity-alias
-            android:name=".MainActivity${k[0].toUpperCase() + k.slice(1)}"
+// 2e) un activity-alias per colore, solo quelli che mancano; aggiungo anche roundIcon
+const missing = COLORS.filter(k => !m.includes(`android:name=".MainActivity${cap(k)}"`));
+if (missing.length) {
+  if (!m.includes('</application>')) { console.error('ERRORE: tag </application> non trovato'); process.exit(1); }
+  const aliases = missing.map(k => `        <activity-alias
+            android:name=".MainActivity${cap(k)}"
             android:enabled="${k === DEFAULT}"
             android:exported="true"
             android:icon="@mipmap/ic_launcher_${k}"
+            android:roundIcon="@mipmap/ic_launcher_${k}_round"
             android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>`).join('\n');
+  m = m.replace('</application>', aliases + '\n    </application>');
+  save();
+  console.log('Alias icona aggiunti: ' + missing.length + ' (gia\' presenti: ' + (COLORS.length - missing.length) + ').');
+} else console.log('Alias icona: tutti gia\' presenti.');
 
-if (!m.includes('</application>')) { console.error('Tag </application> non trovato'); process.exit(1); }
-m = m.replace('</application>', aliases + '\n    </application>');
-fs.writeFileSync(MANIFEST, m);
-console.log('AndroidManifest patchato: ' + COLORS.length + ' alias icona.');
+/* ---------- 3) verifica finale: se qualcosa manca la build si ferma invece di produrre un APK rotto ---------- */
+m = fs.readFileSync(MANIFEST, 'utf8');
+const need = [
+  ['permesso POST_NOTIFICATIONS', m.includes('android.permission.POST_NOTIFICATIONS')],
+  ['scheme training://', /android:scheme="training"/.test(m)],
+  ['alias icona (' + COLORS.length + ')', COLORS.every(k => m.includes(`android:name=".MainActivity${cap(k)}"`))],
+  ['plugin in MainActivity', fs.existsSync(mainPath) && fs.readFileSync(mainPath, 'utf8').includes('RestTimerPlugin')],
+];
+const bad = need.filter(x => !x[1]).map(x => x[0]);
+if (bad.length) { console.error('ERRORE: patch incompleta, manca: ' + bad.join(', ')); process.exit(1); }
+console.log('Manifest e plugin OK.' + (problems.length ? ' (' + problems.length + ' avvisi sopra)' : ''));
