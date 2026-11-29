@@ -4,10 +4,11 @@
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 
 const THEMES = {
-  violet: '#5B4BFF', blue: '#2563EB', emerald: '#059669',
-  amber: '#D97706', rose: '#E11D48', cyan: '#0891B2',
-  indigo: '#4F46E5', teal: '#0D9488', lime: '#65A30D',
-  orange: '#EA580C', pink: '#DB2777', slate: '#475569'
+  red: '#DC2626', coral: '#E4572E', orange: '#EA580C', amber: '#D97706',
+  yellow: '#CA8A04', lime: '#65A30D', grass: '#16A34A', emerald: '#059669',
+  teal: '#0D9488', cyan: '#0891B2', sky: '#0284C7', blue: '#2563EB',
+  indigo: '#4F46E5', violet: '#5B4BFF', purple: '#9333EA', magenta: '#C026D3',
+  pink: '#DB2777', rose: '#E11D48', brown: '#8D5A3B', slate: '#475569'
 };
 const DENSITY = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 const ROOT = path.join(__dirname, '..');

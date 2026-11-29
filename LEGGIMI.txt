@@ -4,7 +4,8 @@ TRAINING - Allenamenti di forza
 INSTALLAZIONE APK
 Carica questa cartella su un repo GitHub (incluso .github). Si compila da solo:
 in "Releases" trovi Training.apk da scaricare direttamente.
-Tutto resta sul telefono: nessun account, nessun sito.
+Senza server configurato tutto resta sul telefono (come prima). Con il server
+Altervista (vedi training-api/LEGGIMI-SERVER.txt) c'e' account e sincronizzazione.
 
 NOVITA 3.0
 - Primo avvio guidato: lingua (Italiano/English), nome, sesso, altezza, peso,
@@ -62,3 +63,31 @@ NOVITA 3.2
 - Costanza in Home: giorni e settimane di fila, mini calendario.
 - Copia automatica giornaliera (ultime 7) in memoria interna, ripristinabile.
 - Consiglio di scarico dopo 14+ giorni senza allenarsi (banner, mai bloccante).
+
+NOVITA 3.3
+- Timer di recupero: ora compare accanto al + fisso in basso a destra, non sopra.
+- Record (medaglietta): si ricalcola dai valori reali. Se correggi un valore sbagliato
+  la medaglia sparisce (o torna al record vero) e anche in Progress > Record.
+- Tolti i suggerimenti "Prossima volta".
+- Accanto a ogni serie c'e' "Volta scorsa" con serie principale E drop set (oppure
+  "senza drop set"), su piu' righe: non viene piu' tagliato.
+- Mantenimento: rep/peso/spot sono fissi (non si scrivono). Si tocca il cerchio per
+  segnare la serie fatta; la matita cambia rep, peso, spot e drop set di quella serie.
+- Colori tema: 20 (nuovi: Rosso, Corallo, Giallo, Prato, Azzurro, Porpora, Magenta,
+  Marrone) in ordine di spettro, cerchi piu' piccoli.
+- Costanza: conta una settimana se completi almeno l'80% della scheda (non serve andare
+  ogni giorno). I quadratini in Home e in Record sono settimane, non giorni.
+- Account su database Altervista (registrazione con email, password, nome, cognome,
+  sesso, eta', altezza, peso, Paese), login, sincronizzazione dei dati, ruoli coach e admin.
+  Configurazione: www/config.js (indirizzo API) + training-api/ (server).
+
+NOVITA 3.4 (richiede il nuovo training-api)
+- Registrazione con conferma email: dopo "Crea account" compare "Registrazione non ancora
+  finita" con l'indirizzo, il pulsante per aprire Gmail / Libero / Outlook (in base all'email),
+  l'avviso di controllare lo spam, "Invia di nuovo" (ogni 60 s) e "Ho sbagliato email".
+  Si entra nell'app solo dopo aver toccato il link nell'email.
+- Il link apre una pagina del server "Account confermato" con il pulsante "Apri l'app":
+  l'app si riapre e fa entrare da sola (se era rimasta aperta) oppure chiede di accedere.
+- "Password dimenticata?" nella schermata di accesso: email -> link (60 minuti) -> pagina
+  per scegliere la nuova password -> torna all'app e accedi.
+- Android: scripts/patch-android.js aggiunge lo scheme training:// (ricompila l'APK).
