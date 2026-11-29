@@ -5,8 +5,8 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 
-const COLORS = ['violet', 'blue', 'emerald', 'amber', 'rose', 'cyan',
-  'indigo', 'teal', 'lime', 'orange', 'pink', 'slate'];
+const COLORS = ['red', 'coral', 'orange', 'amber', 'yellow', 'lime', 'grass', 'emerald', 'teal', 'cyan',
+  'sky', 'blue', 'indigo', 'violet', 'purple', 'magenta', 'pink', 'rose', 'brown', 'slate'];
 const DEFAULT = 'violet';
 const ROOT = path.join(__dirname, '..');
 const MANIFEST = path.join(ROOT, 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
@@ -36,6 +36,21 @@ let m = fs.readFileSync(MANIFEST, 'utf8');
 if (!m.includes('POST_NOTIFICATIONS')) {
   m = m.replace('<application', '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
   fs.writeFileSync(MANIFEST, m);
+}
+// 0b) link training://verified e training://reset (dalle email di conferma account / password dimenticata)
+if (!m.includes('android:scheme="training"')) {
+  const mainRe = /(<activity\b[^>]*android:name="\.MainActivity"[\s\S]*?)(<\/activity>)/;
+  if (mainRe.test(m)) {
+    m = m.replace(mainRe, (all, a, b) => a + `    <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="training" />
+            </intent-filter>
+        ` + b);
+    fs.writeFileSync(MANIFEST, m);
+    console.log('Intent-filter training:// aggiunto.');
+  } else console.log('ATTENZIONE: activity .MainActivity non trovata (link email)');
 }
 if (m.includes('MainActivityViolet')) { console.log('Manifest già patchato.'); process.exit(0); }
 
