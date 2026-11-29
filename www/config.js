@@ -5,4 +5,4 @@
    Esempio:  'https://miapalestra.altervista.org/training-api/api/'
    Lasciandolo vuoto l'app funziona come prima, solo sul telefono, senza account.
    ============================================================ */
-window.TRAINING_API = 'https://TUONOME.altervista.org/training-api/api/';
+window.TRAINING_API = 'https://leonardidaniele.altervista.org/training-api/api/';
