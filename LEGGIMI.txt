@@ -121,3 +121,45 @@ NOVITA 3.5 (per i gruppi multipli e l'attrezzo serve aggiornare anche training-a
   errore chiaro se qualcosa non torna. Icone adattive Android 8+ e rotonde; splash derivata dal colore di
   capacitor.config.json. config.js segnala nella console un indirizzo API non valido.
 - CSS: sfondi di riserva per le WebView senza color-mix().
+
+NOVITA 3.6 (per i superset serve aggiornare anche training-api/lib/sanitize.php sul server)
+- APK firmato sempre con la stessa chiave: ogni release si installa sopra la precedente senza disinstallare
+  e senza perdere i dati. Vedi "FIRMA DELL'APK" qui sotto: va fatta UNA volta sola.
+- Il workflow costruisce l'APK "release" (assembleRelease) con versionCode = numero della build (sempre
+  crescente) e versionName = versione di package.json. Alla fine controlla la firma con apksigner e stampa
+  l'impronta del certificato: deve essere uguale a ogni release.
+- Controlli automatici prima della build (npm run verify): sintassi di www/app.js (la logica; index.html e app.css sono struttura e stili) e degli script, azioni dei
+  pulsanti senza gestore o duplicate, e prove jsdom (avvio dell'app, superset, copie, riordino, CSV).
+  Se qualcosa non va la build si ferma e nessun APK viene pubblicato. In locale: npm ci && npm run verify.
+- Riordino: tieni premuto un esercizio (o un allenamento in Allenamenti) e trascinalo. Gli altri si spostano
+  per fare posto, come cariche dello stesso segno che si respingono: appena l'elemento che tieni copre piu' di
+  meta' di un altro, quello scivola nello spazio libero. Gli esercizi aperti si compattano durante il
+  trascinamento e la pagina scorre da sola vicino ai bordi. Al rilascio compare "Annulla".
+- Superset: in ogni esercizio (dal secondo in poi) il pulsante con la catena lo collega a quello sopra; di
+  nuovo per scollegarlo. Le schede collegate sono unite e portano l'etichetta Superset A1, A2... Trascinando un
+  esercizio in mezzo a un superset ne entra a far parte, portandolo fuori ne esce.
+- Copia: pulsante copia in ogni esercizio (la copia nasce subito sotto, senza serie registrate, tiene i valori
+  di riferimento e resta nel superset se ci sta dentro) e in ogni scheda di Allenamenti (copia dell'intero
+  allenamento con tutti gli esercizi).
+- Progress > pulsante in alto a destra: esporta in CSV storico settimanale, serie della scheda, record e peso
+  corporeo, uno per uno o tutti insieme. Con l'app in italiano il separatore e' ";" e i decimali ",", in
+  inglese "," e ".". I valori per-serie esistono solo per la volta scorsa e la settimana in corso (l'app non
+  conserva le serie delle settimane piu' vecchie): storico settimanale e record sono invece completi.
+
+FIRMA DELL'APK (una volta sola)
+1) Crea il keystore (serve keytool, e' incluso nel JDK e in Android Studio: ...\Android Studio\jbr\bin\keytool.exe):
+     keytool -genkeypair -v -keystore training.jks -alias training -keyalg RSA -keysize 2048 -validity 10000
+   Scegli una password e ricordala. CONSERVA training.jks e la password in un posto sicuro (fuori da GitHub):
+   se li perdi non potrai piu' aggiornare l'app gia' installata sui telefoni.
+2) In PowerShell copia il keystore negli appunti come testo:
+     [Convert]::ToBase64String([IO.File]::ReadAllBytes("training.jks")) | Set-Clipboard
+3) Su GitHub: repo > Settings > Secrets and variables > Actions > New repository secret. Crea questi quattro:
+     ANDROID_KEYSTORE_BASE64    = il testo copiato al punto 2
+     ANDROID_KEYSTORE_PASSWORD  = la password del keystore
+     ANDROID_KEY_ALIAS          = training (o l'alias scelto)
+     ANDROID_KEY_PASSWORD       = la password della chiave (uguale a quella del keystore se hai dato un solo invio)
+4) Fai partire il workflow. Se manca un Secret o la password e' sbagliata la build si ferma con un messaggio chiaro.
+ATTENZIONE, solo la prima volta: gli APK pubblicati finora sono firmati con la chiave di debug (diversa a ogni
+build), quindi il primo APK firmato con la tua chiave NON si installa sopra quello vecchio. Prima esporta un
+backup da Impostazioni (o usa la sincronizzazione con l'account), poi disinstalla la vecchia app, installa la
+nuova e importa il backup. Dalla release dopo gli aggiornamenti si installano direttamente.

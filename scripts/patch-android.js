@@ -129,13 +129,45 @@ if (missing.length) {
   console.log('Alias icona aggiunti: ' + missing.length + ' (gia\' presenti: ' + (COLORS.length - missing.length) + ').');
 } else console.log('Alias icona: tutti gia\' presenti.');
 
-/* ---------- 3) verifica finale: se qualcosa manca la build si ferma invece di produrre un APK rotto ---------- */
+/* ---------- 3) build.gradle: versionCode/versionName e firma release ----------
+   Il keystore NON sta nel repo: la build lo legge da variabili d'ambiente (le imposta il workflow dai Secrets di GitHub).
+   Senza KEYSTORE_FILE l'APK release esce non firmato (build locale); il workflow si ferma prima se mancano i Secrets.
+   versionCode/versionName: VERSION_CODE (numero della build, sempre crescente) e VERSION_NAME (da package.json). */
+const GRADLE = path.join(MAIN_DIR, '..', '..', 'build.gradle');
+if (!fs.existsSync(GRADLE)) warn('android/app/build.gradle non trovato: versione e firma release NON configurate.');
+else {
+  let g = fs.readFileSync(GRADLE, 'utf8');
+  if (g.includes('KEYSTORE_FILE')) console.log('build.gradle: firma e versione gia\' configurate.');
+  else {
+    const before = g;
+    g = g.replace(/versionCode\s+\d+/, "versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')")
+         .replace(/versionName\s+"[^"]*"/, "versionName System.getenv('VERSION_NAME') ?: '1.0'");
+    g = g.replace(/(\n\s*)buildTypes\s*\{/, `$1signingConfigs {
+        release {
+            def ksFile = System.getenv('KEYSTORE_FILE')
+            if (ksFile) {
+                storeFile file(ksFile)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {`);
+    g = g.replace(/(release\s*\{\s*\n)(\s*)minifyEnabled/, `$1$2if (System.getenv('KEYSTORE_FILE')) { signingConfig signingConfigs.release }\n$2minifyEnabled`);
+    if (g === before || !g.includes('KEYSTORE_FILE') || !g.includes('VERSION_CODE') || !/signingConfig signingConfigs\.release/.test(g)) warn('build.gradle ha un formato inatteso: firma release / versione NON configurate (controlla android/app/build.gradle).');
+    else { fs.writeFileSync(GRADLE, g); console.log('build.gradle: aggiunti versionCode/versionName da variabili e firma release.'); }
+  }
+}
+
+/* ---------- 4) verifica finale: se qualcosa manca la build si ferma invece di produrre un APK rotto ---------- */
 m = fs.readFileSync(MANIFEST, 'utf8');
 const need = [
   ['permesso POST_NOTIFICATIONS', m.includes('android.permission.POST_NOTIFICATIONS')],
   ['scheme training://', /android:scheme="training"/.test(m)],
   ['alias icona (' + COLORS.length + ')', COLORS.every(k => m.includes(`android:name=".MainActivity${cap(k)}"`))],
   ['plugin in MainActivity', fs.existsSync(mainPath) && fs.readFileSync(mainPath, 'utf8').includes('RestTimerPlugin')],
+  ['firma release e versione in build.gradle', fs.existsSync(GRADLE) && /KEYSTORE_FILE/.test(fs.readFileSync(GRADLE, 'utf8')) && /VERSION_CODE/.test(fs.readFileSync(GRADLE, 'utf8')) && /signingConfig signingConfigs\.release/.test(fs.readFileSync(GRADLE, 'utf8'))],
 ];
 const bad = need.filter(x => !x[1]).map(x => x[0]);
 if (bad.length) { console.error('ERRORE: patch incompleta, manca: ' + bad.join(', ')); process.exit(1); }
