@@ -21,14 +21,21 @@ const THEMES={
  pink:{light:{accent:'#DB2777',ink:'#ffffff',soft:'#FCE7F3',hero:'#831843',hero2:'#EC4899'},dark:{accent:'#F472B6',ink:'#500724',soft:'#831843',hero:'#831843',hero2:'#EC4899'}},
  rose:{light:{accent:'#E11D48',ink:'#ffffff',soft:'#FFE4E6',hero:'#881337',hero2:'#F43F5E'},dark:{accent:'#FB7185',ink:'#4C0519',soft:'#4C0519',hero:'#881337',hero2:'#F43F5E'}},
  brown:{light:{accent:'#8D5A3B',ink:'#ffffff',soft:'#F1E6DD',hero:'#3E2415',hero2:'#A87550'},dark:{accent:'#C9A58A',ink:'#2A170B',soft:'#4A2E1D',hero:'#3E2415',hero2:'#A87550'}},
- slate:{light:{accent:'#475569',ink:'#ffffff',soft:'#E2E8F0',hero:'#1E293B',hero2:'#64748B'},dark:{accent:'#94A3B8',ink:'#0F172A',soft:'#334155',hero:'#1E293B',hero2:'#64748B'}}
+ slate:{light:{accent:'#475569',ink:'#ffffff',soft:'#E2E8F0',hero:'#1E293B',hero2:'#64748B'},dark:{accent:'#94A3B8',ink:'#0F172A',soft:'#334155',hero:'#1E293B',hero2:'#64748B'}},
+ wine:{light:{accent:'#9F1239',ink:'#ffffff',soft:'#FCE7EC',hero:'#4C0519',hero2:'#BE123C'},dark:{accent:'#F0719A',ink:'#3F0316',soft:'#5C0A25',hero:'#4C0519',hero2:'#BE123C'}}
 };
-const ACCENT_EN={red:'Red',coral:'Coral',orange:'Orange',amber:'Amber',yellow:'Yellow',lime:'Lime',grass:'Grass',emerald:'Green',teal:'Teal',cyan:'Cyan',sky:'Sky',blue:'Blue',indigo:'Indigo',violet:'Violet',purple:'Purple',magenta:'Magenta',pink:'Pink',rose:'Rose',brown:'Brown',slate:'Slate'};
-const ACCENT_LBL={red:'Rosso',coral:'Corallo',orange:'Arancio',amber:'Ambra',yellow:'Giallo',lime:'Lime',grass:'Prato',emerald:'Verde',teal:'Turchese',cyan:'Ciano',sky:'Azzurro',blue:'Blu',indigo:'Indaco',violet:'Viola',purple:'Porpora',magenta:'Magenta',pink:'Fucsia',rose:'Rosa',brown:'Marrone',slate:'Ardesia'};
-const ICON_NAMES=Object.fromEntries(Object.keys(THEMES).map(k=>['' + k,'MainActivity'+k[0].toUpperCase()+k.slice(1)]));
+/* 21 colori = 3 righe piene da 7. Solo i primi 20 hanno un'icona dell'app (alias Android): per gli altri l'icona non cambia. */
+const isHexAcc=a=>/^#[0-9a-f]{6}$/i.test(String(a||''));
+function themeFromHex(x){
+  const[h,sa,l]=hex2hsl(x),S2=Math.max(15,sa),mid=Math.min(58,Math.max(45,l));
+  return{light:{accent:hsl2hex(h,S2,Math.min(l,48)),ink:'#ffffff',soft:hsl2hex(h,Math.min(S2,90),94),hero:hsl2hex(h,Math.min(S2,75),20),hero2:hsl2hex(h,S2,mid)},
+         dark:{accent:hsl2hex(h,S2,Math.max(l,66)),ink:hsl2hex(h,60,10),soft:hsl2hex(h,Math.min(S2,60),22),hero:hsl2hex(h,Math.min(S2,70),22),hero2:hsl2hex(h,S2,mid)}}}
+const ACCENT_EN={red:'Red',coral:'Coral',orange:'Orange',amber:'Amber',yellow:'Yellow',lime:'Lime',grass:'Grass',emerald:'Green',teal:'Teal',cyan:'Cyan',sky:'Sky',blue:'Blue',indigo:'Indigo',violet:'Violet',purple:'Purple',magenta:'Magenta',pink:'Pink',rose:'Rose',brown:'Brown',slate:'Slate',wine:'Wine'};
+const ACCENT_LBL={red:'Rosso',coral:'Corallo',orange:'Arancio',amber:'Ambra',yellow:'Giallo',lime:'Lime',grass:'Prato',emerald:'Verde',teal:'Turchese',cyan:'Ciano',sky:'Azzurro',blue:'Blu',indigo:'Indaco',violet:'Viola',purple:'Porpora',magenta:'Magenta',pink:'Fucsia',rose:'Rosa',brown:'Marrone',slate:'Ardesia',wine:'Vino'};
+const ICON_NAMES=Object.fromEntries(Object.keys(THEMES).filter(k=>k!='wine').map(k=>['' + k,'MainActivity'+k[0].toUpperCase()+k.slice(1)]));
 const curAccent=()=>{try{return localStorage.getItem('tr_accent')||'violet'}catch(e){return 'violet'}};
 function applyAccent(name){
-  const t=THEMES[name]||THEMES.violet,r=document.documentElement;
+  const t=isHexAcc(name)?themeFromHex(name):(THEMES[name]||THEMES.violet),r=document.documentElement;
   const isDark=r.getAttribute('data-theme')=='dark'||
     (r.getAttribute('data-theme')!='light'&&
      (r.getAttribute('data-sys')=='dark'||matchMedia('(prefers-color-scheme:dark)').matches));
@@ -38,7 +45,7 @@ function applyAccent(name){
   r.style.setProperty('--accent-soft',p.soft);
   r.style.setProperty('--hero',p.hero);
   r.style.setProperty('--hero-2',p.hero2);
-  r.setAttribute('data-accent',name);
+  r.setAttribute('data-accent',isHexAcc(name)?'custom':name);
   syncStatus();
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyAccent(curAccent()));
@@ -134,7 +141,7 @@ function exIcon(g){const c=col(g);return `<svg class="exi" viewBox="0 0 48 48" a
 function trackSet(e,i){
   const c=e.s[i].c,k=dkey();
   if(CTX.mode=='self'&&has(c))S.act[k]=Math.max(S.act[k]||0,S.days.reduce((a,d)=>a+nDone(d),0)||1);
-  refreshPR(e,{announce:true});save();
+  refreshPR(e,{announce:true});finNudge(e);save();
 }
 
 /* ---------- icone (SVG, nessuna emoji) ---------- */
@@ -200,7 +207,7 @@ function norm(j){
   const s={v:3,g:Array.isArray(j.g)&&j.g.length?j.g.map(String):[...GR],days:[],hist:[],roll:+j.roll||lastSun(),last:j.last||null,gc:{},
     lang:j.lang=='en'?'en':(j.lang=='it'?'it':lsLang()),mode:j.mode=='maintain'?'maintain':'progress',
     profile:pf?{name:String(pf.name||'').slice(0,60),surname:String(pf.surname||'').slice(0,60),sex:['m','f','o'].includes(pf.sex)?pf.sex:'o',age:+pf.age>=10&&+pf.age<=100?Math.round(+pf.age):null,h:+pf.h||null,w:+pf.w||null,country:/^[A-Z]{2}$/.test(pf.country||'')?pf.country:''}:null,
-    accent:THEMES[j.accent]?j.accent:null,theme:['auto','light','dark'].includes(j.theme)?j.theme:null,
+    accent:THEMES[j.accent]?j.accent:(isHexAcc(j.accent)?String(j.accent).toUpperCase():null),theme:['auto','light','dark'].includes(j.theme)?j.theme:null,
     wlog:(Array.isArray(j.wlog)?j.wlog:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&+x.w>0).map(x=>({d:x.d,w:+x.w})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0),
     ui:{v:1,fs:[.92,1].includes(+ju.fs)?+ju.fs:1,hs,font:['sans','serif','mono'].includes(ju.font)?ju.font:'sans',radius:ju.radius!=null&&[0,8,16,24].includes(+ju.radius)?+ju.radius:24,dens:['compact','normal','comfy'].includes(ju.dens)?ju.dens:'normal',motion:ju.motion=='reduced'?'reduced':'normal',unit:ju.unit=='lb'?'lb':'kg',keep:ju.keep===0?0:1,haptic:ju.haptic===0?0:1,restAlert:ju.restAlert===0?0:1,maint:ju.maint===0?0:1,mh:['14:00','14:30','16:00','18:00'].includes(ju.mh)?ju.mh:'14:30',bar:{kg:+(ju.bar&&ju.bar.kg)||20,lb:+(ju.bar&&ju.bar.lb)||45},plates:{kg:okPl(ju.plates&&ju.plates.kg,[1.25,2.5,5,10,20]),lb:okPl(ju.plates&&ju.plates.lb,[2.5,5,10,25,45])},dl:/^\d{4}-\d\d-\d\d$/.test(ju.dl||'')?ju.dl:''},
     pr:{},act:{},cw:{},mc:/^\d{4}-\d\d-\d\d$/.test(j.mc||'')?j.mc:''};
@@ -227,12 +234,16 @@ async function pget(k){if(!Pref())return null;try{const r=await Pref().get({key:
 async function pload(k){let raw=null;if(Pref())raw=await pget(k);if(raw==null){try{raw=localStorage.getItem(k)}catch(e){}}if(!raw)return null;try{const j=JSON.parse(raw);if(j&&j.days)return norm(j)}catch(e){}return null}
 async function load(){for(const k of [KEY,KEYB,'trn1']){const s=await pload(k);if(s){hadStore=true;return s}}return null}
 let S=null,hadStore=false,saveT=null,flashT=null,emap=null;
+const SV={st:'saved',t:null,warned:0};   /* stato del salvataggio: saved | saving | fail */
 const pset=(k,v)=>{if(Pref()){try{Pref().set({key:k,value:v}).catch(()=>{})}catch(e){}}};
 function flush(){clearTimeout(saveT);saveT=null;emap=null;
   if(CTX.mode!='self'){clearTimeout(CTX.t);CTX.t=setTimeout(ctxPush,500);ctxUi('pending');flash();return}
-  localWrite();flash();schedSync()}
-function save(){clearTimeout(saveT);saveT=setTimeout(flush,250)}
-function flash(){const b=$('saved');if(!b)return;b.classList.add('pulse');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('pulse'),1200)}
+  const ok=localWrite();SV.st=ok?'saved':'fail';SV.t=Date.now();
+  if(!ok&&!SV.warned){SV.warned=1;toast(tr('Non riesco a salvare sul telefono. Tocca l\'indicatore in alto per capire cosa fare.','I cannot save on the phone. Tap the indicator at the top to see what to do.'));hap('warn')}
+  if(ok)SV.warned=0;
+  flash();schedSync()}
+function save(){clearTimeout(saveT);if(CTX.mode=='self'&&SV.st!='saving'){SV.st='saving';paintSaved()}saveT=setTimeout(flush,250)}
+function flash(){paintSaved();const b=$('saved');if(!b)return;b.classList.remove('pulse');void b.offsetWidth;b.classList.add('pulse');clearTimeout(flashT);flashT=setTimeout(()=>b.classList.remove('pulse'),900)}
 
 /* ---------- calcolo progressi (formula originale, recupero fisso a 120 s: costante, quindi non influisce sul confronto) ---------- */
 const est=(r,w,a)=>r==null||w==null?0:w*(1+Math.max(0,r-.5*(a||0))/30);
@@ -293,6 +304,44 @@ const wkLabel=h=>h.d?new Date(h.d).toLocaleDateString(loc(),{day:'numeric',month
 const strengthIdx=()=>{let v=100;return S.hist.map(h=>{v*=1+(h.x||0)/100;return v})};
 const streak=()=>{let n=0;for(let i=S.hist.length-1;i>=0;i--){const a=avgp(S.hist[i].v);if(a!=null&&a>=90)n++;else break}return n};
 const weekGain=()=>{const r=S.days.flatMap(d=>d.e.map(exDelta)).filter(x=>x!=null);return r.length?mean(r):null};
+/* ---------- frasi brevi che spiegano i grafici (non solo numeri) ---------- */
+const why=(k,t)=>`<p class="why ${k}">${ic(k=='good'?'up':k=='warn'?'flag':'minus')}<span>${t}</span></p>`;
+const wkN=n=>`${n} ${pl(n,'settimana','settimane','week','weeks')}`;
+const stillWeeks=e=>{const p=S.pr[e.id];return p&&p.d?Math.max(0,Math.floor(dayDiff(dkey(),p.d)/7)):0};
+function deltaWhy(v){
+  if(v==null)return '';
+  if(v>1)return why('good',tr('Hai aumentato la forza stimata.','You increased your estimated strength.'));
+  if(v<-1)return why('warn',tr('Sei un po\' sotto la volta scorsa: capita, riparti con calma.','A little below last time: it happens, ease back in.'));
+  return why('flat',tr('Hai mantenuto i carichi.','You kept your loads.'));
+}
+function stillWhy(e){
+  const w=stillWeeks(e);if(w<3)return '';
+  return isM()?why('flat',tr(`Nessun nuovo record da ${wkN(w)}: in Mantenimento è normale.`,`No new record for ${wkN(w)}: that is normal in Maintenance.`))
+              :why('warn',tr(`Questo esercizio è fermo da ${wkN(w)}.`,`This exercise has been stalled for ${wkN(w)}.`));
+}
+function streakWhy(){
+  const si=streakInfo();
+  if(si.cur>=2)return why('good',tr(`Hai completato ${si.cur} settimane consecutive.`,`You completed ${si.cur} weeks in a row.`));
+  if(si.cur==1)return why('good',tr('Hai completato 1 settimana valida: ancora una e parte la serie.','1 valid week done: one more and a streak starts.'));
+  const p=Math.round(curPct());
+  return why('flat',p>0?tr(`Questa settimana sei al ${p}%: arriva all'${STREAK_PCT}% per farla contare.`,`You are at ${p}% this week: reach ${STREAK_PCT}% for it to count.`)
+                       :tr(`Completa l'${STREAK_PCT}% della scheda per far partire la serie.`,`Complete ${STREAK_PCT}% of your plan to start a streak.`));
+}
+function histWhy(){
+  const xs=S.hist.map(h=>h.x);let h='';
+  if(xs.length&&xs.at(-1)!=null)h+=deltaWhy(xs.at(-1));
+  let n=0;
+  if(isM()){for(let i=xs.length-1;i>=0&&xs[i]!=null&&Math.abs(xs[i])<=1;i--)n++;if(n>=2)h+=why('good',tr(`Hai mantenuto i carichi per ${wkN(n)} di fila.`,`You kept your loads for ${wkN(n)} in a row.`))}
+  else{for(let i=xs.length-1;i>=0&&xs[i]!=null&&xs[i]<=.5;i--)n++;if(n>=3)h+=why('warn',tr(`La forza stimata è ferma da ${wkN(n)}: prova ad aggiungere un po' di carico o una ripetizione.`,`Estimated strength has been flat for ${wkN(n)}: try adding a little load or a rep.`))}
+  return h+streakWhy();
+}
+const whyCard=(inner)=>`<div class="card whybox"><h4>${tr('In parole semplici','In plain words')}</h4>${inner}</div>`;
+function recWhy(x){
+  const h=x.p.h;let o='';
+  if(h.length>1){const d=h.at(-1).e-h.at(-2).e;if(d>.01)o+=why('good',tr(`Hai aumentato la forza stimata di ${fmt(Math.round(toU(d)*10)/10)} ${uL()} dall'ultimo record.`,`You raised your estimated strength by ${fmt(Math.round(toU(d)*10)/10)} ${uL()} since the last record.`))}
+  else o+=why('flat',tr('Primo record: da qui in poi si misura il miglioramento.','First record: from here on we measure your progress.'));
+  return o+stillWhy(x.e);
+}
 
 const sortedDays=()=>S.days;
 const fmtT=v=>v<60?v+'s':Math.floor(v/60)+'m'+(v%60?' '+(v%60)+'s':'');
@@ -346,7 +395,7 @@ function viewHome(){
   const left=lastSun()+6048e5-Date.now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
   const nm=S.profile&&S.profile.name;
   const date=cap(new Date().toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
-  let h=`<header class="top"><div><h1>${greet()}${nm?', '+esc(nm):''}</h1><p>${date}</p></div><div class="saved" id="saved">${syncChipHtml()}</div></header>`;
+  let h=`<header class="top"><div><h1>${greet()}${nm?', '+esc(nm):''}</h1><p>${date}</p></div>${savedChip()}</header>`;
   const mb=maintBanner();_mb=mb;
   if(mb)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Termina la settimana','End the week')}</b><span>${tr('Chiudi la settimana di Mantenimento: controlla carichi e costanza.','Close your Maintenance week: check loads and consistency.')}</span></div><button class="btn-ghost sm" data-a="maintclose">${tr('Chiudi settimana','Close week')}</button></div>`;
   if(CTX.mode=='self'&&META.coachNote)h+=`<div class="remind">${ic('users')}<div><b>${tr('Scheda aggiornata dal tuo coach','Plan updated by your coach')}</b><span>${tr('Controlla gli allenamenti: esercizi o serie potrebbero essere cambiati.','Check your workouts: exercises or sets may have changed.')}</span></div><button class="btn-ghost sm" data-a="coachok">Ok</button></div>`;
@@ -358,6 +407,7 @@ function viewHome(){
     <button class="now-go" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${nx.resume?tr('Continua allenamento','Continue workout'):tr('Inizia allenamento','Start workout')}</button>
     <div class="now-foot"><div class="prog"><i style="transform:scaleX(${t?f/t:0})"></i></div><span>${t?Math.round(100*f/t):0}%</span></div></section>`;
   }else h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Non hai ancora nessun allenamento.<br>Creane uno e aggiungi i tuoi esercizi.','You have no workouts yet.<br>Create one and add your exercises.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Crea allenamento','Create workout')}</button></div>`;
+  if(weekendNow()&&!mb)h+=weekCloseCard();
   if(hs.weight)h+=weightMini();
   if(hs.stats){
     const meas=st.g+st.b,full=S.days.filter(d=>nSets(d)&&nDone(d)==nSets(d)).length;
@@ -367,13 +417,14 @@ function viewHome(){
      <div class="stat"><b>${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small></b><span>${tr('Alla chiusura settimana','To week close')}</span></div></div>`}
   if(hs.streak&&S.days.length)h+=streakCard();
   if(S.days.length&&hs.list){
-    h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2></div><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))];
-      return `<div class="row" style="--c:${dayCol(d)}" data-go="day/${d.id}"><div class="row-main"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie','sets')}</span><div class="dots">${grs.map(g=>`<i style="--c:${col(g)}" title="${esc(g)}"></i>`).join('')}</div></div>${ring(dpct(d),dayCol(d))}${ic('chev','chev')}</div>`}).join('')+`</div>`;
+    h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2></div><p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))],dp=dpct(d),rl=(M?tr('Progresso: serie completate','Progress: sets completed'):tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time'))+': '+(dp==null?'–':Math.round(dp)+'%');
+      return `<div class="row" style="--c:${dayCol(d)}" data-go="day/${d.id}"><div class="row-main"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie','sets')}</span><div class="dots">${grs.map(g=>`<i style="--c:${col(g)}" title="${esc(g)}"></i>`).join('')}</div></div><div class="rg" role="img" aria-label="${rl}" title="${rl}">${ring(dp,dayCol(d))}<small>${tr('progresso','progress')}</small></div>${ic('chev','chev')}</div>`}).join('')+`</div>`;
   }
   if(S.days.length&&hs.top&&!M){
     const tp=S.days.flatMap(d=>d.e.map(e=>({e,d,v:exDelta(e)}))).filter(x=>x.v!=null&&x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
     if(tp.length)h+=`<div class="bar"><h2>${tr('Migliori progressi','Best progress')}</h2><button class="link btn-ghost sm" data-tab="progress">${tr('Vedi tutti','See all')}</button></div><div class="card" style="padding:6px 16px"><div class="top3">`+tp.map(x=>`<div class="pr"><div class="rank">${ic('trophy')}</div><div class="t"><b>${esc(x.e.n)}</b><span>${esc(x.d.n)}</span></div><span class="delta up">${ic('up')}+${Math.round(x.v)}%</span></div>`).join('')+`</div></div>`;
   }
+  if(!weekendNow()&&!mb)h+=weekCloseCard();
   return h;
 }
 function viewWorkouts(){
@@ -419,7 +470,7 @@ function setHtml(e,s,i){
   const timer=`<button class="mini rt ${c[6]!=null?'on':''}" data-a="rest" data-e="${e.id}" data-s="${i}" aria-label="${tr('Recupero','Rest')}" id="rt_${e.id}_${i}">${ic('timer')}<em>${c[6]!=null?clock(c[6]):''}</em></button>`;
   if(M){
     const v=fixedVals(e,s),done=has(c);
-    return `<div class="set mset ${done?'done':''}" id="set_${e.id}_${i}"><div class="set-h"><span class="sn">${i+1}</span>
+    return `<div class="set mset ${done?'done':''} ${hasDrop(p)?'has-drop':''}" id="set_${e.id}_${i}"><div class="set-h"><span class="sn">${i+1}</span>
      <div class="prev"><small>${tr('Valori fissi','Fixed values')}</small><span class="pv">${pvLine(v,0,U)}</span>${hasDrop(p)?`<span class="pv dr"><b>Drop</b><span>${pvLine(v,3,U)}</span></span>`:''}</div>
      <button class="mini" data-a="editset" data-e="${e.id}" data-s="${i}" aria-label="${tr('Modifica serie','Edit set')}">${ic('edit')}</button>${timer}
      <button class="bd ${bdCls(chk(s))}" data-a="mdone" data-e="${e.id}" data-s="${i}" id="bd_${e.id}_${i}" aria-pressed="${done}" aria-label="${tr('Segna la serie come fatta','Mark set as done')}">${badge(chk(s))}</button></div></div>`;
@@ -428,8 +479,8 @@ function setHtml(e,s,i){
   const key=e.id+'_'+i,mk=key+'|'+(hasDrop(p)?1:0),ovr=DROPM.get(mk);
   /* il drop set si apre da solo se la volta scorsa quella serie lo aveva (o se c'e' gia' scritto qualcosa), altrimenti resta chiuso */
   const open=hasDrop(c)||(ovr!=null?ovr:hasDrop(p));
-  return `<div class="set ${open?'open':''}" id="set_${key}" data-k="${mk}"><div class="set-h"><span class="sn">${i+1}</span><span class="set-t" id="dp_${key}">${dropPill(s)}</span>
-   <button class="mini" data-a="same" data-e="${e.id}" data-s="${i}" aria-label="${tr('Ripeti come la volta scorsa','Repeat last time')}" title="${tr('Ripeti come prima','Same as before')}">${ic('redo')}</button>${timer}
+  return `<div class="set ${open?'open':''} ${has(c)?'done':''} ${hasDrop(p)||hasDrop(c)?'has-drop':''}" id="set_${key}" data-k="${mk}"><div class="set-h"><span class="sn">${i+1}</span><span class="set-t" id="dp_${key}" data-done="${tr('Fatta','Done')}">${dropPill(s)}</span>
+   <button class="mini" data-a="same" data-e="${e.id}" data-s="${i}" aria-label="${tr('Ripeti come la volta scorsa','Repeat last time')}" title="${tr('Ripeti come prima','Same as before')}">${ic('redo')}</button><button class="mini" data-a="editset" data-e="${e.id}" data-s="${i}" aria-label="${tr('Correggi i valori della scorsa volta','Fix last time values')}" title="${tr('Correggi la scorsa volta','Fix last time')}">${ic('edit')}</button>${timer}
    <span class="bd ${bdCls(chk(s))}" id="bd_${key}">${badge(chk(s))}</span>${prNow(e,c)?`<span class="prb" id="pr_${key}">${prBadge(prTxt(S.pr[e.id].e))}</span>`:''}</div>
    ${lastMain(p,U)}
    <div class="g3">${f(0,tr('Rep totali','Total reps'))}${f(1,U)}${f(2,'Spot')}</div>
@@ -441,10 +492,94 @@ function setSheet(eid,si){
   const {e}=findE(eid);if(!e||!e.s[si])return;const p=e.s[si].p,U=uL(),v=isM()?fixedVals(e,e.s[si]):p;
   const fl=(j,l)=>`<div class="fg"><label for="es-${j}">${l}</label><input type="text" inputmode="decimal" id="es-${j}" autocomplete="off" value="${v[j]==null?'':esc((j==1||j==4)?rU(v[j]):v[j])}"></div>`;
   ST={e:eid,s:si};
-  sheet(tr('Serie','Set')+' '+(si+1)+' · '+esc(e.n),`<div class="g3">${fl(0,tr('Rep','Reps'))}${fl(1,U)}${fl(2,'Spot')}</div>
+  const LT=!isM()&&CTX.mode=='self';
+  sheet(LT?tr('Scorsa volta','Last time')+' · '+tr('serie','set')+' '+(si+1):tr('Serie','Set')+' '+(si+1)+' · '+esc(e.n),`<div class="g3">${fl(0,tr('Rep','Reps'))}${fl(1,U)}${fl(2,'Spot')}</div>
    <p class="lbl" style="margin:6px 0">${tr('Drop set (facoltativo)','Drop set (optional)')}</p><div class="g3">${fl(3,tr('Rep','Reps'))}${fl(4,U)}${fl(5,'Spot')}</div>
-   <p class="desc" style="margin:10px 0 0">${tr('Lascia vuoto quello che non serve.','Leave empty what you do not need.')}</p>`,
+   <p class="desc" style="margin:10px 0 0">${LT?tr('Correggi i valori della scorsa volta se li avevi inseriti male: ti servono come riferimento. I campi di oggi non cambiano. Lascia vuoto quello che non serve.','Fix last time\'s values if you entered them wrong: they are your reference. Today\'s fields do not change. Leave empty what you do not need.'):tr('Lascia vuoto quello che non serve.','Leave empty what you do not need.')}</p>`,
    `<button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><span class="grow"></span><button class="btn-gold" data-a="setsave">${tr('Salva','Save')}</button>`);
+}
+/* ---------- scheda piu' leggibile: esercizio in corso / prossimo, serie fatte, tipi di serie ---------- */
+/* stato di ogni esercizio: cur = in corso (c'e' gia' qualche serie), start = da cui iniziare, next = il prossimo. In un superset si muovono insieme. */
+function flowOf(D){
+  const m={},live=D.e.filter(e=>e.s.length&&!exDone(e));if(!live.length)return m;
+  const part=live.find(e=>e.s.some(x=>has(x.c))),first=part||live[0],st=part?'cur':'start';
+  live.forEach(e=>{if(e===first||(first.ss&&e.ss===first.ss))m[e.id]=st});
+  const last=Math.max(...D.e.map((e,i)=>m[e.id]?i:-1)),nx=D.e.slice(last+1).find(e=>e.s.length&&!exDone(e));
+  if(nx)m[nx.id]='next';
+  return m;
+}
+const flowTag=k=>k?`<span class="flow-tag ${k}">${k=='cur'?'<em class="live"></em>'+tr('In corso','In progress'):k=='start'?tr('Inizia da qui','Start here'):ic('chev')+tr('Prossimo','Up next')}</span>`:'';
+const pipsIn=e=>e.s.map(x=>`<em class="${has(x.c)?'on':''}"></em>`).join('');
+function flowPaint(D){
+  const FL=flowOf(D);
+  D.e.forEach(e=>{const x=$('x_'+e.id);if(!x)return;
+    ['cur','start','next'].forEach(k=>x.classList.toggle('flow-'+k,FL[e.id]==k));
+    const w=$('xf_'+e.id);if(w)w.innerHTML=flowTag(FL[e.id]);
+    const p=$('xp_'+e.id);if(p)p.innerHTML=pipsIn(e)});
+}
+const kindsLegend=()=>`<div class="kinds" role="group" aria-label="${tr('Legenda','Legend')}"><span><i class="kn"></i>${tr('Serie normale','Normal set')}</span><span><i class="kd"></i>Drop set</span><span><i class="ks"></i>Superset</span></div>`;
+
+/* ---------- fine allenamento: pulsante in fondo + riepilogo ---------- */
+const finState=D=>{const t=nSets(D),f=nDone(D);return f==0?'none':(t>0&&f>=t)?'all':'part'};
+function finInner(D){
+  const k=finState(D),t=nSets(D),f=nDone(D);
+  return k=='all'?`${ic('trophy')}<div><b>${tr('Allenamento completato!','Workout complete!')}</b><span>${tr('Tocca per vedere il tuo riepilogo','Tap to see your summary')}</span></div>`
+   :`${ic('flag')}<div><b>${tr('Termina allenamento','Finish workout')}</b><span>${k=='none'?tr('Registra almeno una serie per vedere il riepilogo','Log at least one set to see the summary'):tr(`${f} serie su ${t}: puoi chiudere anche adesso`,`${f} of ${t} sets: you can finish now`)}</span></div>`;
+}
+const finHtml=D=>CTX.mode=='self'&&D.e.length?`<button class="fin ${finState(D)}" id="fin" data-a="finish" data-d="${D.id}">${finInner(D)}${ic('chev','chev')}</button>`:'';
+function finPaint(D){const b=$('fin');if(!b)return;b.className='fin '+finState(D);b.innerHTML=finInner(D)+ic('chev','chev')}
+const FIN_SEEN=new Set();
+function finNudge(e){
+  if(CTX.mode!='self')return;const x=findE(e.id),D=x&&x.d;if(!D)return;const k=D.id+'|'+S.roll;
+  if(!(nSets(D)&&nDone(D)>=nSets(D))){FIN_SEEN.delete(k);return}
+  if(FIN_SEEN.has(k))return;FIN_SEEN.add(k);hap([1]);
+  toast(tr('Allenamento completato! Vuoi vedere il riepilogo?','Workout complete! Want to see your summary?'),tr('Riepilogo','Summary'),()=>finishSheet(D));
+}
+function dayRecap(D){
+  let sets=0,done=0,reps=0,vol=0,imp=0,cmp=0,exOk=0,best=null;const recs=[];
+  D.e.forEach(e=>{if(exDone(e))exOk++;let rec=false;
+    e.s.forEach(x=>{sets++;if(!has(x.c))return;done++;const c=x.c;
+      reps+=(c[0]||0)+(c[3]||0);vol+=(c[0]||0)*(c[1]||0)+(c[3]||0)*(c[4]||0);
+      const k=chk(x);if(k!=null){cmp++;if(k)imp++}
+      if(prNow(e,c))rec=true});
+    if(rec)recs.push(e);
+    const v=exDelta(e);if(v!=null&&v>0&&(!best||v>best.v))best={e,v}});
+  return{sets,done,reps,vol,imp,cmp,exOk,best,recs};
+}
+function finishSheet(D){
+  const M=isM(),R=dayRecap(D),all=R.sets>0&&R.done>=R.sets,pc=R.sets?Math.round(100*R.done/R.sets):0,U=uL();
+  const names=R.recs.map(e=>esc(e.n)).join(', ');
+  let head,sub;
+  if(R.recs.length){head=tr('Nuovo record personale!','New personal record!');sub=tr(`Hai battuto il tuo massimale stimato in: ${names}.`,`You beat your estimated max in: ${names}.`)}
+  else if(M&&all&&R.cmp&&R.imp==R.cmp){head=tr('Costanza premiata','Consistency rewarded');sub=tr('Hai completato tutta la scheda e mantenuto i carichi: è così che si costruiscono i risultati.','You completed the whole plan and kept your loads: that is how results are built.')}
+  else if(!M&&R.cmp>=3&&R.imp/R.cmp>=.6){head=tr('Allenamento da incorniciare','A session to frame');sub=tr(`Hai migliorato ${R.imp} serie su ${R.cmp} rispetto alla volta scorsa.`,`You improved ${R.imp} of ${R.cmp} sets compared with last time.`)}
+  else if(all){head=tr('Allenamento completato','Workout complete');sub=tr('Tutte le serie sono nel registro: il lavoro più difficile è fatto.','Every set is logged: the hard part is done.')}
+  else{head=tr('Buon lavoro','Nice work');sub=tr(`Hai registrato ${R.done} serie su ${R.sets}. Anche un allenamento parziale conta.`,`You logged ${R.done} of ${R.sets} sets. Even a partial session counts.`)}
+  const hl=[];
+  R.recs.forEach(e=>hl.push(['trophy',tr(`Record su ${esc(e.n)}: massimale stimato ${prTxt(S.pr[e.id].e)} ${U}`,`Record on ${esc(e.n)}: estimated max ${prTxt(S.pr[e.id].e)} ${U}`)]));
+  if(R.best)hl.push(['up',tr(`Miglior progresso: ${esc(R.best.e.n)} (+${Math.round(R.best.v)}%)`,`Best progress: ${esc(R.best.e.n)} (+${Math.round(R.best.v)}%)`)]);
+  if(R.cmp)hl.push(['check',M?tr(`Carichi mantenuti in ${R.imp} serie su ${R.cmp}`,`Loads kept in ${R.imp} of ${R.cmp} sets`):tr(`${R.imp} serie migliori della volta scorsa (su ${R.cmp} confrontabili)`,`${R.imp} sets better than last time (of ${R.cmp} comparable)`)]);
+  const si=streakInfo();if(si.cur>=2)hl.push(['flag',tr(`${si.cur} settimane consecutive`,`${si.cur} weeks in a row`)]);
+  const left=S.days.filter(d=>d!==D&&nSets(d)&&nDone(d)<nSets(d)).length;
+  if(S.days.length>1)hl.push(['flag',left==0?tr('Hai completato tutti gli allenamenti della settimana','You have completed every workout this week'):left==1?tr('Ti resta 1 allenamento questa settimana','1 workout left this week'):tr(`Ti restano ${left} allenamenti questa settimana`,`${left} workouts left this week`)]);
+  if(!hl.length)hl.push(['check',tr('Ogni allenamento registrato arricchisce il tuo storico.','Every logged workout builds your history.')]);
+  const vol=Math.round(toU(R.vol)).toLocaleString(loc()),tile=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  const body=`<div class="recap"><section class="now recap-hero"><span class="now-state"><i></i>${esc(D.n)}</span><h2>${head}</h2><div class="now-meta">${sub}</div><div class="now-foot"><div class="prog"><i style="transform:scaleX(${pc/100})"></i></div><span>${pc}%</span></div></section>
+   <div class="stats">${tile(`${R.done}<small>/${R.sets}</small>`,tr('Serie','Sets'))}${tile(`${R.exOk}<small>/${D.e.length}</small>`,tr('Esercizi completati','Exercises done'))}${tile(`${vol}<small> ${U}</small>`,tr('Volume','Volume'))}${tile(R.reps,tr('Ripetizioni','Reps'))}${tile(R.imp,M?tr('Carichi mantenuti','Loads kept'):tr('Serie migliorate','Improved sets'))}${tile(R.recs.length,tr('Record','Records'))}</div>
+   <div class="card" style="padding:6px 16px;margin-top:10px">${hl.map(x=>`<div class="recap-hl"><span class="recap-ic">${ic(x[0])}</span><p>${x[1]}</p></div>`).join('')}</div>
+   <div class="card" style="padding:6px 16px"><div class="exr-list">${D.e.map(e=>{const n=e.s.filter(x=>has(x.c)).length,t=e.s.length,ok=n==t&&t>0;return `<div class="exr"><span class="recap-ic ${ok?'ok':''}">${ic(ok?'check':'minus')}</span><div class="t"><b>${esc(e.n)}</b><span>${n}/${t} ${tr('serie','sets')} · ${esc(exG(e).join(', '))}</span></div>${xdelta(e)}</div>`}).join('')}</div></div>
+   <div class="recap-saved"><div class="saved ${savedKind()}">${syncChipHtml()}</div></div></div>`;
+  sheet(tr('Riepilogo allenamento','Workout summary'),body,`<button class="btn-ghost" data-a="closesheet">${tr('Torna alla scheda','Back to workout')}</button><span class="grow"></span><button class="btn-gold" data-a="finhome">${tr('Fatto','Done')}</button>`);
+}
+/* tocco sull'indicatore di salvataggio: spiega cosa e' successo e cosa fare */
+function savedSheet(){
+  let ttl,txt,act='';
+  if(SV.st=='fail'){ttl=tr('Non sono riuscito a salvare','I could not save');txt=tr('Il telefono non mi lascia scrivere i dati: forse la memoria è piena. Libera un po\' di spazio e tocca «Riprova». Intanto esporta un backup da Impostazioni, così non perdi nulla.','The phone will not let me write the data: storage may be full. Free some space and tap “Try again”. Meanwhile export a backup from Settings so you lose nothing.');act=`<button class="btn-gold" data-a="saveretry">${tr('Riprova a salvare','Try saving again')}</button>`}
+  else if(acctOn()&&SYNC.state=='error'){ttl=tr('Sincronizzazione non riuscita','Sync did not work');txt=tr('I tuoi dati sono al sicuro sul telefono. Non sono riuscito a inviarli al tuo account: riprova tra poco. Se continua, esci e rientra dall\'account.','Your data is safe on the phone. I could not send it to your account: try again shortly. If it keeps happening, sign out and back in.');act=`<button class="btn-gold" data-a="syncretry">${tr('Riprova ora','Try again now')}</button>`}
+  else if(acctOn()&&SYNC.state=='offline'){ttl=tr('Sei offline','You are offline');txt=tr('Tutto è salvato sul telefono. Appena torna la connessione i dati si sincronizzano da soli: non devi fare nulla.','Everything is saved on the phone. As soon as you are back online the data syncs by itself: you do not need to do anything.');act=`<button class="btn-ghost" data-a="syncretry">${tr('Riprova ora','Try again now')}</button>`}
+  else if(acctOn()&&SYNC.state=='pending'){ttl=tr('Sto sincronizzando','Syncing');txt=tr('Le modifiche sono già salvate sul telefono. Le sto inviando al tuo account.','Your changes are already saved on the phone. I am sending them to your account.')}
+  else{ttl=tr('Tutto salvato','All saved');txt=acctOn()?tr('Ogni serie viene salvata sul telefono appena la scrivi, poi inviata al tuo account. Puoi chiudere l\'app senza paura.','Every set is saved on the phone as soon as you type it, then sent to your account. You can close the app without worry.'):tr('Ogni serie viene salvata sul telefono appena la scrivi: puoi chiudere l\'app senza perdere nulla.','Every set is saved on the phone as soon as you type it: you can close the app without losing anything.')}
+  sheet(ttl,`<p class="desc" style="margin:0">${txt}</p>${SV.t?`<p class="desc" style="margin:10px 0 0">${tr('Ultimo salvataggio alle','Last saved at')} <b>${saveTime()}</b></p>`:''}${act?`<div class="actions" style="margin-top:14px">${act}</div>`:''}`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);
 }
 let ST={};
 function viewDay(id){
@@ -452,12 +587,13 @@ function viewDay(id){
   const t=nSets(D),f=nDone(D),M=isM();
   let h=`<header class="page-head"><div class="hd"><button class="ico" data-a="back" aria-label="${tr('Indietro','Back')}">${ic('back')}</button><div style="min-width:0"><h1>${esc(D.n)}</h1><p id="day-sub">${D.e.length} ${pl(D.e.length,'esercizio','esercizi','exercise','exercises')}</p></div></div><button class="ico" data-a="editday" data-d="${D.id}" aria-label="${tr('Modifica allenamento','Edit workout')}">${ic('more')}</button></header>
   <div class="daybar"><div class="prog"><i id="day-prog" style="transform:scaleX(${t?f/t:0})"></i></div><b id="day-cnt">${f}/${t} ${tr('serie','sets')}</b></div>
-  <p class="hint">${ic('timer')}${M?tr('Tocca un esercizio per aprirlo. Tocca il cerchio per segnare una serie come fatta (a serie finite compare la spunta dell\'esercizio). Per cambiare rep, peso o spot usa la matita.','Tap an exercise to open it. Tap the circle to mark a set as done (the exercise tick appears when all sets are done). Use the pencil to change reps, weight or spot.'):tr('Tocca un esercizio per aprirlo o chiuderlo: il segno di spunta compare quando tutte le serie sono registrate. Sopra ai campi trovi i valori della scorsa volta, drop set compreso.','Tap an exercise to open or close it: the tick appears when all sets are logged. Above the fields you see last time\'s values, drop set included.')}${tr(' Tieni premuto un esercizio e trascinalo per cambiare l\'ordine.',' Press and hold an exercise and drag it to change the order.')}</p>`;
+  ${CTX.mode=='self'?`<div class="savedrow">${savedChip()}</div>`:''}
+  <p class="hint">${ic('timer')}${M?tr('Tocca un esercizio per aprirlo. Tocca il cerchio per segnare una serie come fatta (a serie finite compare la spunta dell\'esercizio). Per cambiare rep, peso o spot usa la matita.','Tap an exercise to open it. Tap the circle to mark a set as done (the exercise tick appears when all sets are done). Use the pencil to change reps, weight or spot.'):tr('Tocca un esercizio per aprirlo o chiuderlo: il segno di spunta compare quando tutte le serie sono registrate. Sopra ai campi trovi i valori della scorsa volta, drop set compreso.','Tap an exercise to open or close it: the tick appears when all sets are logged. Above the fields you see last time\'s values, drop set included.')}${tr(' Tieni premuto un esercizio e trascinalo per cambiare l\'ordine.',' Press and hold an exercise and drag it to change the order.')}</p>${kindsLegend()}`;
   if(!D.e.length)h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Questo allenamento è vuoto.<br>Aggiungi il primo esercizio.','This workout is empty.<br>Add your first exercise.')}</p><button class="btn-gold" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button></div>`;
-  const SM=ssMap(D);
+  const SM=ssMap(D),FL=flowOf(D);
   h+=D.e.map((e,ei)=>{const open=EXO.has(e.id),sm=SM[e.id],lk=ssLinked(D,ei);
-   return `<div class="ex ${open?'open':''} ${exDone(e)?'complete':''} ${sm?'ss ss-'+sm.p:''}" role="group" aria-label="${esc(e.n)}, ${esc(exG(e).join(', '))}" style="--c:${col(exG(e)[0])}" id="x_${e.id}">
-    <div class="ex-h"><button class="ex-tg" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-controls="xb_${e.id}"><span class="ex-t"><b>${esc(e.n)}</b><span class="ex-sum">${ssTag(sm)}${exSum(e)}</span>${exTags(e,M,sm)}</span></button>
+   return `<div class="ex ${open?'open':''} ${exDone(e)?'complete':''} ${sm?'ss ss-'+sm.p:''} ${FL[e.id]?'flow-'+FL[e.id]:''}" role="group" aria-label="${esc(e.n)}, ${esc(exG(e).join(', '))}" style="--c:${col(exG(e)[0])}" id="x_${e.id}">
+    <div class="ex-h"><button class="ex-tg" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-controls="xb_${e.id}"><span class="ex-t"><span class="flow-wrap" id="xf_${e.id}">${flowTag(FL[e.id])}</span><b>${esc(e.n)}</b><span class="ex-sum">${ssTag(sm)}${exSum(e)}</span><span class="xpips" id="xp_${e.id}" aria-hidden="true">${pipsIn(e)}</span>${exTags(e,M,sm)}</span></button>
      <span class="ex-st" data-a="extog" data-e="${e.id}" id="xs_${e.id}">${exStatus(e)}</span><button class="ex-chev" data-a="extog" data-e="${e.id}" tabindex="-1" aria-hidden="true">${ic('chev')}</button></div>
     <div class="ex-body" id="xb_${e.id}"><div class="ex-in">
      <div class="ex-tools"><span class="xd-wrap" id="xd_${e.id}">${xdelta(e)}</span><span class="grow"></span>${ei>0?`<button class="ico ${lk?'acc':''}" data-a="ss" data-e="${e.id}" aria-pressed="${lk}" aria-label="${lk?tr('Rimuovi dal superset','Remove from superset'):tr('Superset con l\'esercizio sopra','Superset with the exercise above')}">${ic('link')}</button>`:''}<button class="ico" data-a="dupex" data-e="${e.id}" aria-label="${tr('Copia esercizio','Copy exercise')}">${ic('copy')}</button>${hasBar(e)?`<button class="ico" data-a="plates" data-e="${e.id}" aria-label="${tr('Calcolatore dischi','Plate calculator')}">${ic('plates')}</button>`:''}<button class="ico" data-a="max" data-e="${e.id}" aria-label="${tr('Calcolatore massimale','Max calculator')}">${ic('calc')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></div>
@@ -466,7 +602,7 @@ function viewDay(id){
      <div class="ex-f">${M?'':`<button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button>`}<span class="grow"></span><button class="btn-ghost sm" data-a="extog" data-e="${e.id}">${ic('chev','up90')}${tr('Chiudi','Collapse')}</button></div>
     </div></div></div>`}).join('');
   if(D.e.length)h+=`<button class="btn-ghost block" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button>`;
-  return h;
+  return h+finHtml(D);
 }
 const xdelta=e=>{const v=exDelta(e);return v==null?'':`<span class="delta ${v>0?'up':v<0?'down':''}">${ic(v>0?'up':v<0?'down':'minus')}${v>0?'+':''}${Math.round(v)}%</span>`};
 function lineChart(ser,lab){
@@ -512,24 +648,41 @@ function viewProgress(){
       <div class="now-meta">${M?`<b>${st.done}</b> ${tr('su','of')} <b>${st.tot}</b> ${tr('serie della settimana','sets this week')}`:`<b>${st.g}</b> ${tr('su','of')} <b>${meas}</b> ${tr('serie confrontabili','comparable sets')} ${la!=null?deltaChip(av-la):''}`}</div>
       <div class="stack"><i class="g" style="width:${100*st.g/st.tot}%"></i><i class="b" style="width:${100*st.b/st.tot}%"></i><i class="n" style="width:${100*st.n/st.tot}%"></i></div>
       <div class="legend"><span><i style="background:#7DF0C8"></i>${st.g} ${M?tr('mantenute','kept'):tr('migliorate','improved')}</span><span><i style="background:#FF9AA2"></i>${st.b} ${M?tr('sotto il livello','below level'):tr('uguali o peggiori','same or worse')}</span><span><i style="background:rgba(255,255,255,.35)"></i>${st.n} ${M?tr('da fare','to do'):tr('senza confronto','no comparison')}</span></div></section>`;
+      h+=whyCard(deltaWhy(weekGain())+streakWhy());
       const lv=H.at(-1)?.v||{};
       h+=`<div class="card"><h4>${tr('Per gruppo muscolare','By muscle group')}</h4><p class="desc">${M?tr('Percentuale di serie completate.','Share of completed sets.'):tr('Percentuale di serie migliorate. La freccia confronta con la settimana chiusa. Un esercizio con più gruppi conta in ciascuno dei suoi gruppi.','Share of improved sets. The arrow compares with the closed week. An exercise with several groups counts in each of its groups.')}</p>`+S.g.map(g=>{const v=o[g],pv=lv[g],dl=v!=null&&pv!=null?v-pv:null;
         return `<div class="grp"><span class="nm"><i style="--c:${col(g)}"></i>${esc(g)}</span><div class="track"><i style="--c:${col(g)};width:${v||0}%"></i></div><b>${pct(v)}</b><span class="dl ${dl>0?'up':dl<0?'down':''}">${dl>0?ic('up'):dl<0?ic('down'):''}</span></div>`}).join('')+`</div>`;
       if(!M){const ex=S.days.flatMap(d=>d.e.map(e=>({e,d,v:exDelta(e)}))),withd=ex.filter(x=>x.v!=null).sort((a,b)=>b.v-a.v),nod=ex.length-withd.length;
       h+=`<div class="card"><h4>${tr('Esercizi','Exercises')}</h4><p class="desc">${M?tr('Variazione della forza stimata rispetto alla volta scorsa: se è vicina a 0 stai mantenendo.','Estimated strength change vs last time: near 0 means you are maintaining.'):tr('Variazione media della forza stimata rispetto alla volta scorsa.','Average change in estimated strength vs last time.')}</p>`+withd.map(x=>{const k=x.v>0?'':x.v<0?'down':'flat';
-        return `<div class="exr"><div class="rank ${k}">${ic(x.v>0?'up':x.v<0?'down':'minus')}</div><div class="t"><b>${esc(x.e.n)}</b><span>${esc(x.d.n)}, ${esc(exG(x.e).join(', '))}</span><div class="pips">${x.e.s.map(s=>{const c=chk(s);return `<i class="${c==null?'':c?'g':'b'}"></i>`}).join('')}</div></div><span class="delta ${x.v>0?'up':x.v<0?'down':''}">${x.v>0?'+':''}${Math.round(x.v)}%</span></div>`}).join('')+(nod?`<p class="desc" style="margin:10px 0 0">${nod} ${pl(nod,'esercizio senza','esercizi senza','exercise without','exercises without')} ${tr('dati confrontabili.','comparable data.')}</p>`:'')+`</div>`}
+        return `<div class="exr"><div class="rank ${k}">${ic(x.v>0?'up':x.v<0?'down':'minus')}</div><div class="t"><b>${esc(x.e.n)}</b><span>${esc(x.d.n)}, ${esc(exG(x.e).join(', '))}</span><div class="pips">${x.e.s.map(s=>{const c=chk(s);return `<i class="${c==null?'':c?'g':'b'}"></i>`}).join('')}</div>${deltaWhy(x.v)}${stillWhy(x.e)}</div><span class="delta ${x.v>0?'up':x.v<0?'down':''}">${x.v>0?'+':''}${Math.round(x.v)}%</span></div>`}).join('')+(nod?`<p class="desc" style="margin:10px 0 0">${nod} ${pl(nod,'esercizio senza','esercizi senza','exercise without','exercises without')} ${tr('dati confrontabili.','comparable data.')}</p>`:'')+`</div>`}
     }
   }else{
     if(!H.length)h+=`<div class="empty"><div class="ico acc">${ic('chart')}</div><p>${tr('Lo storico si riempie ogni domenica alle 10:00, quando la settimana viene chiusa.<br>Puoi chiuderla anche a mano da Home o Impostazioni.','History fills up every Sunday at 10:00, when the week is closed.<br>You can also close it manually from Home or Settings.')}</p></div>`;
     else{
       const opts=['AVG',...S.g],ser=opts.filter(g=>V.h.includes(g)).map(g=>g=='AVG'?{c:'var(--accent)',v:H.map(x=>avgp(x.v)),area:true}:{c:col(g),v:H.map(x=>x.v[g]==null?null:x.v[g])});
       h+=`<div class="card"><h4>${tr('Andamento','Trend')}</h4><p class="desc">${M?tr('Serie completate, settimana per settimana.','Completed sets, week by week.'):tr('Serie migliorate, settimana per settimana.','Improved sets, week by week.')}</p><div class="chips" style="margin-bottom:10px">`+opts.map(g=>`<button class="chip ${V.h.includes(g)?'on':''}" style="--c:${g=='AVG'?'var(--accent)':col(g)}" data-a="tg" data-g="${esc(g)}"><i></i>${g=='AVG'?tr('Media','Average'):esc(g)}</button>`).join('')+`</div><div class="chart-wrap">${lineChart(ser,H.map(wkLabel))}</div></div>
+      ${whyCard(histWhy())}
       <div class="card"><h4>${tr('Settimane chiuse','Closed weeks')}</h4>`+H.slice().reverse().map(x=>{const v=avgp(x.v);return `<div class="wkrow"><div class="t"><b>${tr('Settimana','Week')} ${x.n}</b><span>${wkLabel(x)}</span></div><div class="track"><i style="width:${v||0}%"></i></div><b class="v">${pct(v)}</b></div>`}).join('')+`</div>`;
     }
   }
   return h;
 }
 const accOf=()=>(S&&S.accent)||curAccent();
+function accCustomRow(){
+  const a=accOf(),cu=isHexAcc(a),base=cu?a:((THEMES[a]||THEMES.violet).light.accent),hs=hex2hsl(base),cl=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  const sa=cl(hs[1],10,100),li=cl(hs[2],25,70),nm=cu?tr('Personalizzato','Custom'):(L()=='en'?ACCENT_EN[a]:ACCENT_LBL[a]);
+  return `<div class="acust"><div class="acust-h"><span class="pdot ${cu?'on':''}" id="ac-dot" style="--c:${base}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></span><div><b>${tr('Colore personalizzato','Custom color')}</b><span id="ac-hex">${cu?a:nm}</span></div></div>
+   <div class="fg"><span class="lbl">${tr('Tonalità','Hue')}</span><input type="range" class="rng hue" id="ac-h" min="0" max="360" value="${hs[0]}" data-ac="1" aria-label="${tr('Tonalità','Hue')}"></div>
+   <div class="fg"><span class="lbl">${tr('Saturazione','Saturation')}</span><input type="range" class="rng" id="ac-s" min="10" max="100" value="${sa}" data-ac="1" style="background:linear-gradient(90deg,${hsl2hex(hs[0],0,li)},${hsl2hex(hs[0],100,li)})" aria-label="${tr('Saturazione','Saturation')}"></div>
+   <div class="fg"><span class="lbl">${tr('Luminosità','Brightness')}</span><input type="range" class="rng" id="ac-l" min="25" max="70" value="${li}" data-ac="1" style="background:linear-gradient(90deg,#000,${hsl2hex(hs[0],sa,50)},#fff)" aria-label="${tr('Luminosità','Brightness')}"></div></div>`}
+function acInput(){
+  const h=+$('ac-h').value,sa=+$('ac-s').value,l=+$('ac-l').value,hex=hsl2hex(h,sa,l);
+  S.accent=hex;if(CTX.mode=='self'){try{localStorage.setItem('tr_accent',hex)}catch(_){}applyAccent(hex)}
+  document.querySelectorAll('.pdot.on').forEach(x=>{if(x.id!='ac-dot'){x.classList.remove('on');x.setAttribute('aria-checked','false')}});
+  const d=$('ac-dot');if(d){d.style.setProperty('--c',hex);d.classList.add('on')}
+  const hx=$('ac-hex');if(hx)hx.textContent=hex;
+  $('ac-s').style.background=`linear-gradient(90deg,${hsl2hex(h,0,l)},${hsl2hex(h,100,l)})`;$('ac-l').style.background=`linear-gradient(90deg,#000,${hsl2hex(h,sa,50)},#fff)`;
+  save()}
 function viewSettingsBase(){
   let th=S.theme||'auto';try{if(CTX.mode=='self'&&!S.theme)th=localStorage.getItem('tr_theme')||'auto'}catch(e){}
   const P=S.profile||{},hs=S.ui.hs,M=isM(),U=uL();
@@ -543,7 +696,7 @@ function viewSettingsBase(){
   <div class="card"><h4>${tr('Lingua','Language')}</h4><div class="seg">${[['it','Italiano'],['en','English']].map(([k,l])=>`<button data-a="setlang" data-k="${k}" class="${S.lang==k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h4>${tr('Tipo di scheda','Plan type')}</h4><p class="desc">${tr('Progresso: serie costanti, rep che cambiano di settimana in settimana, confronto con la volta scorsa. Mantenimento: serie e rep sempre uguali, conta la costanza.','Progress: fixed sets, reps change week to week, compared with last time. Maintenance: sets and reps always the same, consistency is what counts.')}</p><div class="seg full">${[['progress',tr('Progresso','Progress')],['maintain',tr('Mantenimento','Maintenance')]].map(([k,l])=>`<button data-a="setmode" data-k="${k}" class="${S.mode==k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h4>${tr('Aspetto','Appearance')}</h4><p class="desc">${tr('Tema chiaro, scuro oppure automatico (segue il telefono).','Light, dark or automatic (follows the phone).')}</p><div class="seg" id="theme-seg">${[['auto','Auto'],['light',tr('Chiaro','Light')],['dark',tr('Scuro','Dark')]].map(([k,l])=>`<button data-a="theme" data-t="${k}" class="${th==k?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="card"><h4>${tr('Colore dell\'app','App color')}</h4><p class="desc">${tr('Vale sia in tema chiaro che scuro. Cambia anche l\'icona dell\'app.','Works in light and dark theme. Also changes the app icon.')}</p><div class="pgrid" role="radiogroup" aria-label="${tr('Colore dell\'app','App color')}">${Object.entries(THEMES).map(([k,t])=>{const nm=L()=='en'?ACCENT_EN[k]:ACCENT_LBL[k],on=k==accOf();return `<button class="pdot ${on?'on':''}" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}" role="radio" aria-checked="${on}" aria-label="${nm}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></button>`}).join('')}</div><p class="desc" style="margin:10px 0 0"><b style="color:var(--ink)">${L()=='en'?ACCENT_EN[accOf()]:ACCENT_LBL[accOf()]}</b></p></div>
+  <div class="card"><h4>${tr('Colore dell\'app','App color')}</h4><p class="desc">${tr('Vale sia in tema chiaro che scuro. I colori della tavolozza cambiano anche l\'icona dell\'app; quello personalizzato no.','Works in light and dark theme. Palette colors also change the app icon; the custom color does not.')}</p><div class="pgrid" role="radiogroup" aria-label="${tr('Colore dell\'app','App color')}">${Object.entries(THEMES).map(([k,t])=>{const nm=L()=='en'?ACCENT_EN[k]:ACCENT_LBL[k],on=k==accOf();return `<button class="pdot ${on?'on':''}" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}" role="radio" aria-checked="${on}" aria-label="${nm}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></button>`}).join('')}</div>${accCustomRow()}</div>
   <div class="card"><h4>${tr('Personalizzazione','Customization')}</h4>
    <div class="opt-row"><span>${tr('Dimensione testo','Text size')}</span>${sg('fs',[[.92,'S'],[1,'M']],S.ui.fs)}</div>
    <div class="opt-row"><span>${tr('Densità','Density')}</span>${sg('dens',[['compact',tr('Compatta','Compact')],['normal',tr('Normale','Normal')],['comfy',tr('Comoda','Comfy')]],S.ui.dens)}</div>
@@ -555,9 +708,9 @@ function viewSettingsBase(){
    <div class="opt-row"><span>${tr('Bilanciere','Bar')}</span><div class="seg">${BARS[U].map(v=>`<button data-a="barset" data-v="${v}" class="${S.ui.bar[U]==v?'on':''}">${v} ${U}</button>`).join('')}</div></div>
    <div class="chips" style="margin-top:10px">${PLO[U].map(v=>{const on=S.ui.plates[U].includes(v);return `<button class="chip ${on?'on':''}" data-a="platetog" data-v="${v}" aria-pressed="${on}">${on?ic('check'):''}${v}</button>`}).join('')}</div></div>
   <div class="card"><h4>${tr('Notifiche','Notifications')}</h4><p class="desc">${tr('Il promemoria "Termina la settimana" vale solo per la scheda Mantenimento e arriva la domenica pomeriggio.','The "End the week" reminder only applies to the Maintenance plan and arrives on Sunday afternoon.')}</p><div class="chips">${tu('maint',tr('Promemoria Mantenimento','Maintenance reminder'))}</div><div class="opt-row" style="margin-top:12px"><span>${tr('Orario','Time')}</span>${sg('mh',['14:00','14:30','16:00','18:00'].map(x=>[x,x]),S.ui.mh)}</div></div>
-  <div class="card"><h4>${tr('Gruppi muscolari','Muscle groups')}</h4><p class="desc">${tr('Tocca il colore per sceglierne uno tuo: lo vedrai negli esercizi, nei progressi e nei grafici.','Tap a color to pick your own: you will see it in exercises, progress and charts.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><button class="swatch" style="--c:${col(g)}" data-a="pickcol" data-g="${esc(g)}" aria-label="${esc(g)}"></button><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
+  <div class="card"><h4>${tr('Gruppi muscolari','Muscle groups')}</h4><p class="desc">${tr('Tocca il colore per sceglierne uno tuo, la matita per cambiare il nome: lo vedrai negli esercizi, nei progressi e nei grafici.','Tap a color to pick your own, the pencil to rename: you will see it in exercises, progress and charts.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><button class="swatch" style="--c:${col(g)}" data-a="pickcol" data-g="${esc(g)}" aria-label="${esc(g)}"></button><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico" data-a="renameg" data-g="${esc(g)}" aria-label="${tr('Rinomina','Rename')} ${esc(g)}">${ic('edit')}</button><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
    <div class="add-line"><input type="text" id="ng" placeholder="${tr('Nuovo gruppo muscolare','New muscle group')}" autocomplete="off"><button class="btn-gold" data-a="addg">${ic('plus')}${tr('Aggiungi','Add')}</button></div></div>
-  <div class="card"><h4>${tr('Chiusura settimana','Week close')}</h4><p class="desc">${M?tr('Con Mantenimento la settimana si chiude da sola la domenica alle 20:00. Dalle 14:00 alle 20:00 trovi in Home il pulsante per chiuderla a mano. Se l\'app era chiusa, succede appena la riapri.','With Maintenance the week closes by itself on Sunday at 20:00. From 14:00 to 20:00 Home shows a button to close it manually. If the app was closed it happens as soon as you reopen it.'):tr('Ogni domenica alle 10:00 i risultati vanno nello storico e i valori attuali diventano "la volta scorsa". Se l\'app era chiusa, succede appena la riapri.','Every Sunday at 10:00 results go to history and current values become "last time". If the app was closed it happens as soon as you reopen it.')}</p><button class="btn-ghost" data-a="rollnow">${ic('flag')}${tr('Chiudi la settimana ora','Close the week now')}</button></div>
+  <div class="card"><h4>${tr('Chiusura settimana','Week close')} <span class="rolebadge">${tr('solo a fine settimana','weekend only')}</span></h4><p class="desc">${M?tr('Con Mantenimento la settimana si chiude da sola la domenica alle 20:00. Dalle 14:00 alle 20:00 trovi in Home il pulsante per chiuderla a mano. Se l\'app era chiusa, succede appena la riapri.','With Maintenance the week closes by itself on Sunday at 20:00. From 14:00 to 20:00 Home shows a button to close it manually. If the app was closed it happens as soon as you reopen it.'):tr('Ogni domenica alle 10:00 i risultati vanno nello storico e i valori attuali diventano "la volta scorsa". Se l\'app era chiusa, succede appena la riapri.','Every Sunday at 10:00 results go to history and current values become "last time". If the app was closed it happens as soon as you reopen it.')}</p><button class="btn-ghost" data-a="rollnow">${ic('flag')}${tr('Chiudi la settimana ora','Close the week now')}</button></div>
   <div class="card"><h4>${tr('I tuoi dati','Your data')}</h4><p class="desc">${apiOn()?tr('I tuoi dati sono salvati sul tuo account e su questo telefono: cambiando telefono basta accedere. Il backup manuale resta come copia di sicurezza.','Your data is stored on your account and on this phone: to switch phone just sign in. Manual backup stays as a safety copy.'):tr('Tutto resta solo su questo telefono, dentro l\'app. Nessun account, nessun sito, nessuna connessione. Per cambiare telefono o fare una copia di sicurezza usa il backup.','Everything stays on this phone, inside the app. No account, no website, no connection. Use backup to switch phone or keep a safety copy.')}}</p>
    <div class="actions"><button class="btn-ghost" data-a="exp">${ic('copy')}${tr('Copia backup','Copy backup')}</button><button class="btn-ghost" data-a="imp">${ic('paste')}${tr('Importa backup','Import backup')}</button></div>
    <div class="actions" style="margin-top:10px"><button class="btn-ghost" data-a="snaps">${ic('redo')}${tr('Copie automatiche (7 giorni)','Automatic copies (7 days)')}</button></div>
@@ -567,7 +720,7 @@ function viewSettingsBase(){
 function viewSettings(){
   let h=viewSettingsBase();const mk='<div class="card"><h4>'+tr('I tuoi dati','Your data')+'</h4>';
   if(CTX.mode!='self'){const i=h.lastIndexOf(mk);if(i>=0)h=h.slice(0,i)}
-  else if(apiOn()&&AUTH){const i=h.lastIndexOf(mk);if(i>=0)h=h.slice(0,i)+accountCard()+h.slice(i)}
+  else if(apiOn()&&AUTH){const i=h.lastIndexOf(mk);if(i>=0)h=h.slice(0,i)+accountCard()+coachCard()+h.slice(i)}
   return h;
 }
 /* ---------- sheet: trascina in basso per chiudere ---------- */
@@ -618,6 +771,7 @@ function route(){
   else{fab.dataset.a='newday';delete fab.dataset.e;fab.setAttribute('aria-label','Nuovo allenamento')}
   fab.innerHTML=ic('plus');
   window.scrollTo(0,keep?sy:(back?(route.sc[raw]||0):0));
+  if(p=='day'&&!keep)setTimeout(()=>{const c=document.querySelector('.ex.flow-cur');if(c&&c.scrollIntoView)c.scrollIntoView({block:'center',behavior:'smooth'})},140);
 }
 function render(){const sy=window.scrollY;route();window.scrollTo(0,sy)}
 try{history.scrollRestoration='manual'}catch(e){}
@@ -685,20 +839,20 @@ function restTick(){
 function streakCard(){
   const si=streakInfo(),p=Math.round(curPct());
   return `<div class="card streak"><div class="st-top"><div><h4>${tr('Costanza','Consistency')}</h4><p class="desc" style="margin:0">${tr(`Una settimana conta se completi almeno l'${STREAK_PCT}% della tua scheda. Non serve allenarsi ogni giorno.`,`A week counts if you complete at least ${STREAK_PCT}% of your plan. You do not need to train every day.`)}</p></div>${ring(p,p>=STREAK_PCT?'var(--good)':'var(--accent)')}</div>
-  <div class="stats" style="margin:12px 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record','Best')}</span></div><div class="stat"><b>${p}<small>%</small></b><span>${si.curOk?tr('Settimana valida','Week counts'):tr('Questa settimana','This week')}</span></div></div>${weekHeat(16)}</div>`;
+  <div class="stats" style="margin:12px 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record','Best')}</span></div><div class="stat"><b>${p}<small>%</small></b><span>${si.curOk?tr('Settimana valida','Week counts'):tr('Questa settimana','This week')}</span></div></div>${weekHeat(16)}${streakWhy()}</div>`;
 }
 function recRow(x){
   const p=x.p,hs=p.h.slice(-12),mx=Math.max(...hs.map(q=>q.e),1);
   const bars=hs.map((q,i)=>{const hg=Math.max(4,Math.round(38*q.e/mx));return `<rect x="${i*13}" y="${40-hg}" width="9" height="${hg}" rx="3" fill="${col(x.e.g)}" opacity="${i==hs.length-1?1:.45}"><title>${fmtD(q.d)}: ${Math.round(toU(q.e))} ${uL()}</title></rect>`}).join('');
   return `<div class="card rec"><div class="rec-h">${exIcon(x.e.g)}<div class="t"><b>${esc(x.e.n)}</b><span>${esc(x.d.n)} · ${fmtD(p.d)}</span></div><div class="rec-b">${prBadge(prTxt(p.e))}</div></div>
   <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${fmt(Math.round(toU(p.e)*10)/10)}<small> ${uL()}</small></b><span>${tr('Massimale teorico (Epley)','Estimated max (Epley)')}</span></div><div class="stat"><b>${fmt(rU(p.w))}<small> ${uL()}</small></b><span>${tr('Miglior serie','Best set')}: ${fmt(p.r)} rep</span></div></div>
-  ${hs.length>1?`<svg class="recbars" viewBox="0 0 ${hs.length*13-4} 40" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${tr('Progressione del record','Record progression')}">${bars}</svg>`:''}</div>`;
+  ${hs.length>1?`<svg class="recbars" viewBox="0 0 ${hs.length*13-4} 40" preserveAspectRatio="xMinYMax meet" role="img" aria-label="${tr('Progressione del record','Record progression')}">${bars}</svg>`:''}${recWhy(x)}</div>`;
 }
 function recordsHtml(){
   const rows=S.days.flatMap(d=>d.e.map(e=>({e,d,p:S.pr[e.id]}))).filter(x=>x.p);
   const si=streakInfo();
   let h=`<div class="card"><h4>${tr('Calendario costanza','Consistency calendar')}</h4><p class="desc">${tr('Le ultime 52 settimane: ogni quadratino è una settimana, la più recente in basso a destra.','The last 52 weeks: each square is a week, the most recent at the bottom right.')}</p>${weekHeat(52,13)}
-  <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record di fila','Best streak')}</span></div><div class="stat"><b>${si.valid}</b><span>${tr('Settimane valide','Valid weeks')}</span></div></div></div>
+  <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record di fila','Best streak')}</span></div><div class="stat"><b>${si.valid}</b><span>${tr('Settimane valide','Valid weeks')}</span></div></div>${streakWhy()}</div>
   <div class="bar"><h2>${tr('I miei record','My records')}</h2></div>`;
   if(!rows.length)return h+`<div class="empty"><div class="ico acc">${ic('trophy')}</div><p>${tr('Registra rep e peso: quando superi il tuo massimale teorico compare il badge record.','Log reps and weight: when you beat your estimated max the record badge appears.')}</p></div>`;
   rows.sort((a,b)=>a.p.d<b.p.d?1:-1);
@@ -798,6 +952,15 @@ const FONTS={sans:"system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',sa
 function applyUi(){if(!S)return;const r=document.documentElement,u=S.ui;r.style.setProperty('--font',FONTS.sans);r.style.setProperty('--r','24px');r.style.setProperty('--dens',DENS[u.dens]||1);r.removeAttribute('data-motion')}
 function applyFs(){const v=$('view');if(v&&S)v.style.zoom=S.ui.fs==1?'':S.ui.fs;applyUi()}
 const MAINT_ID=8801;
+const weekendNow=()=>{const d=new Date().getDay();return d==0||d==6};
+function weekCloseCard(){
+  if(CTX.mode!='self'||!S.days.length)return '';
+  const we=weekendNow();
+  return `<div class="card wkc ${we?'now':''}"><div class="wkc-h">${ic('flag')}<b>${tr('Fine settimana','End of the week')}</b>${we?`<em>${tr('È il momento','It is time')}</em>`:''}</div>
+   <p>${tr('Da fare <b>solo a fine settimana</b>, quando hai finito tutti gli allenamenti. I risultati vanno nello storico e i valori attuali diventano "la volta scorsa".','To do <b>only at the end of the week</b>, once all workouts are done. Results go to history and current values become "last time".')}</p>
+   <button class="${we?'btn-gold':'btn-ghost'} block" data-a="${isM()?'maintclose':'rollnow'}">${ic('flag')}${tr('Chiudi la settimana','Close the week')}</button>
+   ${we?'':`<small>${tr('Oggi non è fine settimana: usalo solo se ti serve davvero.','Today is not the weekend: use it only if you really need to.')}</small>`}</div>`}
+const weekWarn=()=>weekendNow()?'':`<p class="desc" style="margin:10px 0 0;color:var(--bad);font-weight:700">${tr('Attenzione: oggi non è fine settimana. Chiudila solo se hai davvero finito.','Careful: today is not the weekend. Close it only if you are really done.')}</p>`;
 const maintBanner=()=>{if(!isM()||!S.days.length||!S.ui.hs.banner)return false;const n=new Date(),h=n.getHours();return n.getDay()===0&&h>=14&&h<20&&S.mc!==dkey()};
 async function syncReminder(){
   const LN=window.__cap&&window.__cap.LocalNotifications;if(!LN||!S||CTX.mode!='self')return;
@@ -887,20 +1050,30 @@ async function api(path,body,opt={}){
 }
 function errMsg(r){
   const k=r&&r.error||'',m={
-   network:['Impossibile contattare il server. Controlla la connessione.','Cannot reach the server. Check your connection.'],
-   bad_response:['Il server ha risposto in modo inatteso. Controlla l\'indirizzo in config.js.','Unexpected server reply. Check the address in config.js.'],
-   bad_credentials:['Email o password errate.','Wrong email or password.'],
-   email_taken:['Questa email è già registrata: accedi.','This email is already registered: sign in.'],
-   weak_password:['La password deve avere almeno 8 caratteri, una lettera e un numero.','Password needs at least 8 characters, a letter and a number.'],
-   too_many_requests:['Troppi tentativi: riprova tra qualche minuto.','Too many attempts: try again in a few minutes.'],
-   code_invalid:['Codice non valido.','Invalid code.'],unauthorized:['Sessione scaduta: accedi di nuovo.','Session expired: sign in again.'],
-   forbidden:['Non hai i permessi per farlo.','You do not have permission.'],too_large:['Dati troppo grandi.','Data too large.'],
-   https_required:['Il server richiede HTTPS.','The server requires HTTPS.'],origin_not_allowed:['Origine non autorizzata dal server.','Origin not allowed by the server.'],
-   email_not_verified:['Prima devi confermare la tua email: controlla la posta (anche lo spam).','Please confirm your email first: check your inbox (and spam).'],
-   server_error:['Errore del server: riprova più tardi.','Server error: try again later.']};
+   network:['Non riesco a collegarmi al server. Controlla la connessione internet e riprova: i tuoi dati restano al sicuro sul telefono.','I cannot reach the server. Check your internet connection and try again: your data stays safe on the phone.'],
+   bad_response:['Il server ha risposto in modo strano. Riprova tra poco; se continua, controlla l\'indirizzo in config.js.','The server replied in an odd way. Try again shortly; if it keeps happening, check the address in config.js.'],
+   bad_credentials:['Email o password non corrette. Controlla di averle scritte giuste, oppure usa «Password dimenticata?».','Wrong email or password. Check you typed them correctly, or use “Forgot password?”.'],
+   email_taken:['Questa email è già registrata. Accedi con quella, oppure usa «Password dimenticata?» se non ricordi la password.','This email is already registered. Sign in with it, or use “Forgot password?” if you do not remember the password.'],
+   weak_password:['La password è troppo debole: servono almeno 8 caratteri, con almeno una lettera e un numero.','That password is too weak: use at least 8 characters, with a letter and a number.'],
+   too_many_requests:['Hai fatto troppi tentativi ravvicinati. Aspetta qualche minuto e riprova.','Too many attempts in a short time. Wait a few minutes and try again.'],
+   code_invalid:['Il codice non è corretto. Ricontrollalo (lo trovi in Impostazioni > Il tuo coach, sul telefono del cliente) e riprova.','That code is not correct. Check it again (it is in Settings > Your coach, on the client\'s phone) and retry.'],
+   unauthorized:['La sessione è scaduta per sicurezza. Accedi di nuovo: i tuoi dati non si perdono.','Your session expired for security. Sign in again: your data is not lost.'],
+   forbidden:['Questa azione non è permessa con il tuo account. Se pensi sia un errore, esci e rientra.','This action is not allowed with your account. If you think it is a mistake, sign out and back in.'],
+   too_large:['Ci sono troppi dati da inviare in una volta. Accorcia le note o i nomi molto lunghi e riprova.','There is too much data to send at once. Shorten very long notes or names and try again.'],
+   https_required:['Il server accetta solo connessioni sicure (https). Controlla l\'indirizzo in config.js.','The server only accepts secure connections (https). Check the address in config.js.'],
+   origin_not_allowed:['Il server non riconosce questa app. Controlla l\'indirizzo in config.js o chiedi a chi gestisce il server.','The server does not recognise this app. Check the address in config.js or ask whoever runs the server.'],
+   email_not_verified:['Prima devi confermare l\'email: apri il link che ti abbiamo mandato (guarda anche nello spam) e poi riprova.','Please confirm your email first: open the link we sent you (check spam too), then try again.'],
+   server_error:['Il server ha avuto un problema, non è colpa tua. Riprova tra qualche minuto: i dati sul telefono sono al sicuro.','The server had a problem, it is not your fault. Try again in a few minutes: the data on your phone is safe.'],
+   invalid_email:['L\'email non sembra corretta: controlla la @ e il dominio (per esempio nome@gmail.com).','That email does not look right: check the @ and the domain (for example name@gmail.com).'],
+   invalid_country:['Scegli il Paese dalla lista.','Pick the country from the list.'],
+   not_found:['Non trovo quello che cerchi: forse è stato eliminato. Torna indietro e riprova.','I cannot find what you are looking for: it may have been deleted. Go back and try again.'],
+   bad_json:['La richiesta non è arrivata completa. Riprova; se succede ancora, aggiorna l\'app.','The request did not arrive complete. Try again; if it happens again, update the app.'],
+   bad_request:['La richiesta non è arrivata completa. Riprova; se succede ancora, aggiorna l\'app.','The request did not arrive complete. Try again; if it happens again, update the app.'],
+   json_required:['La richiesta non è arrivata completa. Riprova; se succede ancora, aggiorna l\'app.','The request did not arrive complete. Try again; if it happens again, update the app.'],
+   method_not_allowed:['La richiesta non è arrivata completa. Riprova; se succede ancora, aggiorna l\'app.','The request did not arrive complete. Try again; if it happens again, update the app.']};
   if(m[k])return tr(m[k][0],m[k][1]);
-  if(k.startsWith('invalid_'))return tr('Dato non valido: controlla i campi.','Invalid data: check the fields.');
-  return tr('Qualcosa è andato storto.','Something went wrong.');
+  if(k.startsWith('invalid_'))return tr('Qualche dato non è valido. Ricontrolla i campi che hai compilato e riprova.','Some data is not valid. Check the fields you filled in and try again.');
+  return tr('Non è andata a buon fine e non so dirti il motivo preciso. Riprova tra poco; se succede ancora, chiudi e riapri l\'app.','That did not work and I cannot tell exactly why. Try again shortly; if it keeps happening, close and reopen the app.')+(k?' ('+tr('codice','code')+': '+k+')':'');
 }
 
 /* ---------- stato dell'app <-> sezioni del server ---------- */
@@ -921,7 +1094,7 @@ function combine(sec,user){
 }
 const sentOf=x=>({plan:hs(JSON.stringify(x.plan)),log:hs(JSON.stringify(x.log)),settings:hs(JSON.stringify(x.settings)),profile:validProf(x.profile)?hs(JSON.stringify(x.profile)):''});
 const validProf=p=>!!(p&&NAME_RE.test(p.first_name||'')&&NAME_RE.test(p.last_name||'')&&COUNTRIES.includes(p.country)&&p.age>=10&&p.age<=100&&p.height>=100&&p.height<=250&&p.weight>=30&&p.weight<=300&&['m','f','o'].includes(p.sex));
-function localWrite(){let j='';try{j=JSON.stringify(S);localStorage.setItem(KEYB,localStorage.getItem(KEY)||j);localStorage.setItem(KEY,j)}catch(e){}pset(KEY,j);pset(KEYB,j)}
+function localWrite(){let j='',ok=true;try{j=JSON.stringify(S);localStorage.setItem(KEYB,localStorage.getItem(KEY)||j);localStorage.setItem(KEY,j)}catch(e){ok=!!Pref()}pset(KEY,j);pset(KEYB,j);return ok}
 function applyUiFromS(){
   document.documentElement.lang=S.lang;try{localStorage.setItem('tr_lang',S.lang)}catch(e){}
   if(S.theme){try{localStorage.setItem('tr_theme',S.theme)}catch(e){}const r=document.documentElement;if(S.theme=='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme)}
@@ -930,12 +1103,20 @@ function applyUiFromS(){
 }
 
 /* ---------- sincronizzazione dei propri dati ---------- */
+const saveTime=()=>SV.t?new Date(SV.t).toLocaleTimeString(loc(),{hour:'2-digit',minute:'2-digit'}):'';
+const acctOn=()=>apiOn()&&!!AUTH&&CTX.mode=='self';
+const savedKind=()=>SV.st=='fail'?'bad':SV.st=='saving'?'busy':(acctOn()&&(SYNC.state=='error'||SYNC.state=='offline'))?'warn':'ok';
 const syncChipHtml=()=>{
-  if(!apiOn()||!AUTH||CTX.mode!='self')return ic('phone')+tr('Salvato sul telefono','Saved on phone');
-  const m={ok:tr('Sincronizzato','Synced'),pending:tr('Sincronizzo…','Syncing…'),offline:tr('Offline: salvato sul telefono','Offline: saved on phone'),error:tr('Errore di sincronizzazione','Sync error')};
-  return ic('cloud')+(m[SYNC.state]||m.pending);
+  if(SV.st=='fail')return ic('flag')+tr('Non salvato · tocca qui','Not saved · tap here');
+  if(SV.st=='saving')return '<i class="spin"></i>'+tr('Salvo…','Saving…');
+  const tm=saveTime(),t=tm?' · '+tm:'';
+  if(!acctOn())return ic('check')+tr('Salvato sul telefono','Saved on phone')+t;
+  const m={ok:tr('Salvato e sincronizzato','Saved and synced')+t,pending:tr('Salvato · sincronizzo…','Saved · syncing…'),offline:tr('Salvato sul telefono · offline','Saved on phone · offline'),error:tr('Salvato sul telefono · sync da riprovare','Saved on phone · sync to retry')};
+  return ic('check')+(m[SYNC.state]||m.pending);
 };
-function setSyncUi(st){SYNC.state=st;const b=$('saved');if(b)b.innerHTML=syncChipHtml()}
+const savedChip=()=>`<div class="saved ${savedKind()}" id="saved" data-a="savedinfo" role="button" tabindex="0" aria-live="polite">${syncChipHtml()}</div>`;
+function paintSaved(){const b=$('saved');if(!b)return;b.innerHTML=syncChipHtml();const k=savedKind();['ok','busy','warn','bad'].forEach(x=>b.classList.toggle(x,x==k))}
+function setSyncUi(st){SYNC.state=st;paintSaved()}
 function schedSync(delay){if(!apiOn()||!AUTH||CTX.mode!='self')return;clearTimeout(syncT);syncT=setTimeout(doSync,delay==null?2500:delay);if(SYNC.state!='offline')setSyncUi('pending')}
 const isDirty=()=>{if(!S||!S.profile)return false;const h=sentOf(splitState(S));return['plan','log','settings','profile'].some(k=>h[k]!==(META.sent[k]||''))};
 /* Conflitto su log/impostazioni: due dispositivi hanno scritto sulla stessa versione. Invece di sovrascrivere uno dei due, unisco i dati.
@@ -1086,7 +1267,7 @@ function exitCtx(silent){
   clearTimeout(c.t);S=c.own;CTX={mode:'self'};emap=null;
   if(!silent){$('nav').innerHTML='';applyFs();applyAccent(S.accent||curAccent())}
 }
-function ctxUi(st){if(CTX.mode=='self')return;CTX.state=st;const b=$('ctx-state');if(b)b.textContent=st=='ok'?tr('Salvato','Saved'):st=='pending'?tr('Salvo…','Saving…'):tr('Errore: riprova','Error: retry')}
+function ctxUi(st){if(CTX.mode=='self')return;CTX.state=st;const b=$('ctx-state');if(b)b.textContent=st=='ok'?tr('Salvato','Saved'):st=='pending'?tr('Salvo…','Saving…'):tr('Non salvato: controlla la connessione, riprovo da solo','Not saved: check your connection, I will retry')}
 async function ctxPush(){
   const me=CTX;if(me.mode=='self')return;
   if(me.pushing){me.again=true;return}
@@ -1264,18 +1445,31 @@ const roleLbl=r=>({user:tr('Cliente','Client'),coach:'Coach'}[r]||r);
 function accountCard(){
   const u=AUTH.user;
   return `<div class="card"><h4>${tr('Account','Account')}</h4><p class="desc">${esc(u.email)} · <span class="rolebadge">${roleLbl(u.role)}</span></p>
-   <div class="actions"><button class="btn-ghost" data-a="accsheet">${ic('key')}${tr('Accesso del coach','Coach access')}</button><button class="btn-ghost" data-a="pwsheet">${ic('edit')}${tr('Cambia password','Change password')}</button></div>
+   <div class="actions"><button class="btn-ghost" data-a="pwsheet">${ic('edit')}${tr('Cambia password','Change password')}</button></div>
    <div class="actions" style="margin-top:10px"><button class="btn-ghost" data-a="logout">${ic('logout')}${tr('Esci dall\'account','Sign out')}</button><button class="btn-danger" data-a="delacct">${ic('trash')}${tr('Elimina account','Delete account')}</button></div></div>`;
 }
 async function accSheet(){
   sheet(tr('Accesso del coach','Coach access'),`<p class="desc" style="margin-top:0">${tr('Dai questo codice al tuo coach: potrà costruire la tua scheda. Può modificare solo allenamenti, esercizi, serie e tipo di scheda; non vede i tuoi dati personali, i tuoi progressi né le tue impostazioni.','Give this code to your coach: they can build your plan. They can only edit workouts, exercises, sets and plan type; they cannot see your personal data, progress or settings.')}</p><div id="acc-body"><p class="desc">${tr('Carico…','Loading…')}</p></div>`,`<span class="grow"></span><button class="btn-gold" data-a="closesheet">${tr('Chiudi','Close')}</button>`);
   accLoad();
 }
+let ACC=null,ACCL=false;
+const accMine=()=>ACC&&AUTH&&ACC.who==AUTH.user.email;
+function coachCard(){
+  if(!accMine()&&!ACCL){ACCL=true;setTimeout(()=>accLoad().finally(()=>{ACCL=false}),0)}
+  return `<div class="card coachc" id="coach-card"><h4>${ic('users')}${tr('Il tuo coach','Your coach')}</h4>
+   <p class="desc">${tr('Hai un coach che ti prepara la scheda? Collegarlo è semplice:','Do you have a coach who builds your plan? Linking them is simple:')}</p>
+   <ol class="csteps"><li>${tr('Mostra o copia il tuo codice qui sotto e dallo al coach.','Show or copy your code below and give it to your coach.')}</li><li>${tr('Il coach lo inserisce nella sua app: da quel momento è collegato.','Your coach enters it in their app: from then on they are linked.')}</li><li>${tr('Può modificare solo la scheda (allenamenti, esercizi, serie). Non vede i tuoi progressi, il tuo peso né le tue impostazioni.','They can only edit the plan (workouts, exercises, sets). They cannot see your progress, weight or settings.')}</li></ol>
+   <div id="acc-body">${accMine()?accHtml(ACC):`<p class="desc">${tr('Carico…','Loading…')}</p>`}</div></div>`}
+function accHtml(r){
+  const c=r.code,cs=r.coaches||[];
+  return `<span class="lbl">${tr('Il tuo codice','Your code')}</span><div class="codebox"><b>${esc(c.slice(0,5)+'-'+c.slice(5))}</b><button class="btn-gold sm" data-a="acc_copy">${ic('copy')}${tr('Copia','Copy')}</button></div>
+   <h4 style="margin:16px 0 6px">${tr('Coach collegati','Linked coaches')}</h4>${cs.length?cs.map(c=>`<div class="wkrow"><div class="t" style="flex:1;width:auto"><b>${esc(c.first_name+' '+c.last_name)}</b></div><button class="btn-danger sm" data-a="acc_unlink" data-id="${c.id}">${tr('Revoca','Revoke')}</button></div>`).join(''):`<p class="desc" style="margin:0">${tr('Nessun coach collegato.','No coach linked.')}</p>`}
+   <p class="desc" style="margin:14px 0 8px">${tr('Il codice è finito a qualcuno sbagliato? Generane uno nuovo: quello vecchio smette di funzionare. I coach già collegati restano collegati.','Did the code reach the wrong person? Make a new one: the old one stops working. Linked coaches stay linked.')}</p>
+   <button class="btn-ghost sm" data-a="acc_rotate">${ic('redo')}${tr('Nuovo codice','New code')}</button>`}
 async function accLoad(body){
-  const r=await api('access.php',body);const el=$('acc-body');if(!el)return;
+  const r=await api('access.php',body);const el=$('acc-body');if(r.ok&&AUTH)ACC={code:r.code,coaches:r.coaches,who:AUTH.user.email};if(!el)return;
   if(!r.ok){el.innerHTML=`<p class="desc">${esc(errMsg(r))}</p>`;return}
-  el.innerHTML=`<div class="codebox"><b>${esc(r.code.slice(0,5)+'-'+r.code.slice(5))}</b><button class="btn-ghost sm" data-a="acc_rotate">${ic('redo')}${tr('Nuovo codice','New code')}</button></div>
-   <h4 style="margin:16px 0 6px">${tr('Coach collegati','Linked coaches')}</h4>${r.coaches.length?r.coaches.map(c=>`<div class="wkrow"><div class="t" style="flex:1;width:auto"><b>${esc(c.first_name+' '+c.last_name)}</b></div><button class="btn-danger sm" data-a="acc_unlink" data-id="${c.id}">${tr('Revoca','Revoke')}</button></div>`).join(''):`<p class="desc" style="margin:0">${tr('Nessun coach collegato.','No coach linked.')}</p>`}`;
+  if(r.ok){el.innerHTML=accHtml(r);return}
 }
 function pwSheet(){
   sheet(tr('Cambia password','Change password'),`<div class="fg"><label for="pw-o">${tr('Password attuale','Current password')}</label><input type="password" id="pw-o" autocomplete="current-password"></div><div class="fg"><label for="pw-n">${tr('Nuova password','New password')}</label><input type="password" id="pw-n" autocomplete="new-password"></div><p class="desc" style="margin:0" id="pw-e">${tr('Almeno 8 caratteri, con una lettera e un numero. Verrai scollegato dagli altri dispositivi.','At least 8 characters, with a letter and a number. You will be signed out of other devices.')}</p>`,`<button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><span class="grow"></span><button class="btn-gold" data-a="pwgo">${tr('Salva','Save')}</button>`);
@@ -1325,9 +1519,12 @@ function viewCoachDay(did){
   let h=`<header class="page-head"><div class="hd"><button class="ico" data-go="staff/c/${CTX.id}" aria-label="${tr('Indietro','Back')}">${ic('back')}</button><div style="min-width:0"><h1>${esc(D.n)}</h1><p>${esc(CTX.label)}</p></div></div><button class="ico" data-a="editday" data-d="${D.id}" aria-label="${tr('Modifica allenamento','Edit workout')}">${ic('more')}</button></header>
   <p class="hint">${ic('edit')}${tr('Con la matita imposti rep, peso e spot di ogni serie (e l\'eventuale drop set). Sono i valori di riferimento del cliente.','Use the pencil to set reps, weight and spot of each set (and the drop set, if any). They are the client\'s reference values.')}</p>`;
   if(!D.e.length)h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Questo allenamento è vuoto.<br>Aggiungi il primo esercizio.','This workout is empty.<br>Add the first exercise.')}</p><button class="btn-gold" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button></div>`;
-  h+=D.e.map(e=>`<div class="ex" style="--c:${col(exG(e)[0])}"><div class="ex-h"><div class="ex-t"><b>${esc(e.n)}</b>${exTags(e,isM())}</div><span class="ex-btns"><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></span></div>${exNote(e)}
-   ${e.s.map((s,i)=>`<div class="set"><div class="set-h" style="margin:0"><span class="sn">${i+1}</span><div class="prev">${setSummary(e,s,U)}</div><button class="mini" data-a="editset" data-e="${e.id}" data-s="${i}" aria-label="${tr('Modifica serie','Edit set')}">${ic('edit')}</button></div></div>`).join('')}
-   <div class="ex-f"><button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button></div></div>`).join('');
+  h+=D.e.map(e=>`<div class="ex open" role="group" aria-label="${esc(e.n)}" style="--c:${col(exG(e)[0])}">
+    <div class="ex-h"><div class="ex-tg"><span class="ex-t"><b>${esc(e.n)}</b>${exTags(e,isM())}</span></div><span class="ex-btns"><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></span></div>
+    <div class="ex-body"><div class="ex-in">${exNote(e)}
+     ${e.s.map((s,i)=>`<div class="set"><div class="set-h"><span class="sn">${i+1}</span><div class="prev">${setSummary(e,s,U)}</div><button class="mini" data-a="editset" data-e="${e.id}" data-s="${i}" aria-label="${tr('Modifica serie','Edit set')}">${ic('edit')}</button></div></div>`).join('')}
+     <div class="ex-f"><button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button></div>
+    </div></div></div>`).join('');
   if(D.e.length)h+=`<button class="btn-ghost block" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button>`;
   return h;
 }
@@ -1348,6 +1545,7 @@ function cloudClick(a,t){
    case 'au_to_reg_mail':showAuth('reg',{email:AU.email});return true;
    case 'au_reg':authSubmit(true);return true;
    case 'accsheet':accSheet();return true;
+   case 'acc_copy':{const c=ACC&&ACC.code;if(c&&navigator.clipboard)navigator.clipboard.writeText(c).then(()=>toast(tr('Codice copiato','Code copied'))).catch(()=>toast(c));else if(c)toast(c);return true}
    case 'acc_rotate':accLoad({action:'rotate'});return true;
    case 'acc_unlink':accLoad({action:'unlink',coach_id:id});return true;
    case 'pwsheet':pwSheet();return true;
@@ -1373,16 +1571,17 @@ function cloudClick(a,t){
 /* ---------- eventi ---------- */
 const num=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;const n=parseFloat(v);return isNaN(n)?null:n};
 const findE=id=>{if(!emap){emap=new Map();S.days.forEach(d=>d.e.forEach(e=>emap.set(e.id,{e,d})))}return emap.get(id)||{}};
-function setBadge(e,i){const s=e.s[i],b=$('bd_'+e.id+'_'+i);if(!b)return;const k=chk(s),c='bd '+bdCls(k);if(b.className.replace(' pop','')!=c){b.className=c+' pop';b.innerHTML=badge(k);if(k)hap(25);setTimeout(()=>b.classList.remove('pop'),300)}}
+function setBadge(e,i){const s=e.s[i],b=$('bd_'+e.id+'_'+i);if(!b)return;const sx=$('set_'+e.id+'_'+i);if(sx)sx.classList.toggle('done',has(s.c));const k=chk(s),c='bd '+bdCls(k);if(b.className.replace(' pop','')!=c){b.className=c+' pop';b.innerHTML=badge(k);if(k)hap(25);setTimeout(()=>b.classList.remove('pop'),300)}}
 let progT=null;
-function refreshDay(d,e){const t=nSets(d),f=nDone(d);clearTimeout(progT);progT=setTimeout(()=>{const p=$('day-prog'),c=$('day-cnt');if(p)p.style.transform='scaleX('+(t?f/t:0)+')';if(c)c.textContent=f+'/'+t+' serie'},120);if(e){const x=$('xd_'+e.id);if(x)x.innerHTML=xdelta(e);const st=$('xs_'+e.id);if(st)st.innerHTML=exStatus(e);const xe=$('x_'+e.id);if(xe)xe.classList.toggle('complete',exDone(e))}}
+function refreshDay(d,e){const t=nSets(d),f=nDone(d);clearTimeout(progT);progT=setTimeout(()=>{const p=$('day-prog'),c=$('day-cnt');if(p)p.style.transform='scaleX('+(t?f/t:0)+')';if(c)c.textContent=f+'/'+t+' '+tr('serie','sets')},120);if(e){const x=$('xd_'+e.id);if(x)x.innerHTML=xdelta(e);const st=$('xs_'+e.id);if(st)st.innerHTML=exStatus(e);const xe=$('x_'+e.id);if(xe)xe.classList.toggle('complete',exDone(e))}flowPaint(d);finPaint(d)}
 document.addEventListener('input',ev=>{const t=ev.target;
   if(t.dataset.au){AU[t.dataset.au]=t.type=='checkbox'?t.checked:t.value;return}
   if(t.dataset.calc){calcRender();return}
   if(t.dataset.ob){OB[t.dataset.ob]=t.value;return}
   if(t.dataset.rp){document.querySelectorAll('.presets .chip').forEach(c=>c.classList.remove('on'));return}
+  if(t.dataset.ac){acInput();return}
   if(t.dataset.cp){if(t.dataset.cp=='hex'){const x=normHex(t.value);if(x)cpApply(x,'in')}else{const h=+$('cp-h').value,l=+$('cp-l').value,sa=Math.max(CP.s,60);CP.h=h;CP.l=l;CP.s=sa;cpApply(hsl2hex(h,sa,l),'sl')}return}
-  if(t.dataset.i==null||!t.closest('#view'))return;const{e,d}=findE(t.dataset.e);if(!e)return;const i=+t.dataset.s;const j=+t.dataset.i,v=num(t.value);e.s[i].c[j]=(j==1||j==4)?fromU(v):v;setBadge(e,i);if(j>=3&&j<=5){const dt=$('dt_'+e.id);if(dt)dt.innerHTML=dropTag(e);const dp=$('dp_'+e.id+'_'+i);if(dp)dp.innerHTML=dropPill(e.s[i])}refreshDay(d,e);refreshPR(e,{deferNew:true});save()});
+  if(t.dataset.i==null||!t.closest('#view'))return;const{e,d}=findE(t.dataset.e);if(!e)return;const i=+t.dataset.s;const j=+t.dataset.i,v=num(t.value);e.s[i].c[j]=(j==1||j==4)?fromU(v):v;setBadge(e,i);if(j>=3&&j<=5){const dt=$('dt_'+e.id);if(dt)dt.innerHTML=dropTag(e);const dp=$('dp_'+e.id+'_'+i);if(dp)dp.innerHTML=dropPill(e.s[i]);const sy=$('set_'+e.id+'_'+i);if(sy)sy.classList.toggle('has-drop',hasDrop(e.s[i].p)||hasDrop(e.s[i].c))}refreshDay(d,e);refreshPR(e,{deferNew:true});save()});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.au){AU[t.dataset.au]=t.type=='checkbox'?t.checked:t.value;return}if(t.dataset.i==null||!t.closest('#view'))return;const{e}=findE(t.dataset.e);if(!e)return;trackSet(e,+t.dataset.s)});
 const hasKbd=()=>!!(window.__cap&&window.__cap.Keyboard);
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.matches('input:not([type=checkbox]):not([type=radio]):not([enterkeyhint])'))t.setAttribute('enterkeyhint','done');if(t.matches('input,textarea')&&!hasKbd())document.body.classList.add('kb');if(t.matches('.fld input'))setTimeout(()=>{try{t.select()}catch(e){}},0)});
@@ -1644,6 +1843,11 @@ document.addEventListener('click',ev=>{
    case 'ob_back':if(OB.step>0){OB.step--;renderOnb()}break;
    case 'back':if(history.length>1)history.back();else goTab('workouts');break;
    case 'closesheet':closeSheet();break;
+   case 'finish':{const D=S.days.find(d=>d.id==t.dataset.d);if(!D)break;if(!nDone(D)){toast(tr('Registra almeno una serie: poi potrai vedere il riepilogo.','Log at least one set: then you can see the summary.'));break}S.last=D.id;flush();finishSheet(D);break}
+   case 'finhome':closeSheet();goTab('home');break;
+   case 'savedinfo':savedSheet();break;
+   case 'saveretry':{closeSheet();flush();toast(SV.st=='saved'?tr('Salvato','Saved'):tr('Ancora niente da fare: libera memoria e riprova.','Still no luck: free up storage and try again.'));break}
+   case 'syncretry':{closeSheet();if(acctOn()){SYNC.state='pending';paintSaved();doSync()}break}
    case 'newday':dayForm(null);break;
    case 'editday':dayForm(S.days.find(d=>d.id==t.dataset.d));break;
    case 'saveday':{const n=$('f-n').value.trim();if(!n){toast(tr('Scrivi il nome dell\'allenamento','Enter the workout name'));break}
@@ -1669,10 +1873,10 @@ document.addEventListener('click',ev=>{
    case 'rms':if(E.s.length>1){const l=E.s.at(-1);const hadData=l.c.some(x=>x!=null);const u=undoSnap(tr('Serie rimossa','Set removed'));E.s.pop();flush();render();if(hadData)u()}break;
    case 'extog':{const xe=t.closest('.ex');if(!xe)break;const on=!xe.classList.contains('open');xe.classList.toggle('open',on);on?EXO.add(xe.id.slice(2)):EXO.delete(xe.id.slice(2));const tg=xe.querySelector('.ex-tg');if(tg)tg.setAttribute('aria-expanded',on);if(!on&&t.closest('.ex-body'))xe.scrollIntoView({block:'nearest',behavior:'smooth'});break}
    case 'drop':{const st=t.closest('.set'),on=!st.classList.contains('open');st.classList.toggle('open',on);if(st.dataset.k)DROPM.set(st.dataset.k,on);t.setAttribute('aria-expanded',on);break}
-   case 'same':{const s=E.s[+t.dataset.s];if(!has(s.p)){toast(tr('Non ci sono dati della volta scorsa','No data from last time'));break}s.c=s.p.slice();s.c[6]=null;trackSet(E,+t.dataset.s);flush();render();break}
+   case 'same':{const s=E.s[+t.dataset.s];if(!has(s.p)){toast(tr('Non c\'è una volta scorsa da ripetere: scrivi tu rep e peso.','There is no last time to repeat: enter reps and weight yourself.'));break}s.c=s.p.slice();s.c[6]=null;trackSet(E,+t.dataset.s);flush();render();break}
    case 'editset':setSheet(t.dataset.e,+t.dataset.s);break;
    case 'setsave':{const {e:X}=findE(ST.e);if(!X)break;const sI=ST.s,p=X.s[sI].p,g=j=>{const el=$('es-'+j),v=el?num(el.value):null;if(v!=null&&(v<0||v>5000))return undefined;return v};
-     const vals=[0,1,2,3,4,5].map(g);if(vals.includes(undefined)){toast(tr('Valore non valido','Invalid value'));hap('warn');break}
+     const vals=[0,1,2,3,4,5].map(g);if(vals.includes(undefined)){toast(tr('Valore non valido: usa solo numeri tra 0 e 5000 (per i decimali va bene la virgola).','Invalid value: use numbers between 0 and 5000 (a comma works for decimals).'));hap('warn');break}
      [0,1,2,3,4,5].forEach(j=>{p[j]=(j==1||j==4)?fromU(vals[j]):vals[j]});
      if(isM()&&has(X.s[sI].c)){const r=X.s[sI].c[6];X.s[sI].c=fixedVals(X,X.s[sI]).slice(0,6).concat([r]);X.s[sI].c[0]=X.s[sI].c[0]!=null?X.s[sI].c[0]:1;if(X.s[sI].c[1]==null)X.s[sI].c[1]=0}
      flush();closeSheet();render();break}
@@ -1690,11 +1894,11 @@ document.addEventListener('click',ev=>{
    case 'barset':{S.ui.bar[uL()]=+t.dataset.v;flush();render();break}
    case 'dldismiss':{S.ui.dl=dkey();flush();render();break}
    case 'coachok':{delete META.coachNote;saveMeta();render();break}
-   case 'maintclose':{const st=weekStats();sheet(tr('Chiudi la settimana','Close the week'),`<div class="stats" style="margin:0 0 12px"><div class="stat"><b>${st.done}<small>/${st.tot}</small></b><span>${tr('Serie completate','Sets completed')}</span></div><div class="stat"><b>${st.g}</b><span>${tr('Carichi mantenuti','Loads kept')}</span></div><div class="stat"><b>${st.up}</b><span>${tr('Con più carico','With more load')}</span></div></div><p class="desc" style="margin:0">${tr('I risultati vanno nello storico e diventano "la volta scorsa".','Results go to history and become "last time".')}</p>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><button class="btn-gold" data-a="maintgo">${tr('Chiudi settimana','Close week')}</button>`);break}
+   case 'maintclose':{const st=weekStats();sheet(tr('Chiudi la settimana','Close the week'),`<div class="stats" style="margin:0 0 12px"><div class="stat"><b>${st.done}<small>/${st.tot}</small></b><span>${tr('Serie completate','Sets completed')}</span></div><div class="stat"><b>${st.g}</b><span>${tr('Carichi mantenuti','Loads kept')}</span></div><div class="stat"><b>${st.up}</b><span>${tr('Con più carico','With more load')}</span></div></div><p class="desc" style="margin:0">${tr('Da fare solo a fine settimana. I risultati vanno nello storico e diventano "la volta scorsa".','Do this only at the end of the week. Results go to history and become "last time".')}</p>${weekWarn()}`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><button class="btn-gold" data-a="maintgo">${tr('Chiudi settimana','Close week')}</button>`);break}
    case 'maintgo':{closeSheet();const u=undoSnap(tr('Settimana chiusa','Week closed'));roll(true);S.mc=dkey();flush();u();goTab('progress');break}
    case 'snaps':snapNames().then(ns=>{sheet(tr('Copie automatiche','Automatic copies'),ns.length?`<p class="desc" style="margin:0 0 10px">${tr('Una copia al giorno, le ultime 7. Tocca per ripristinare.','One copy a day, the last 7. Tap to restore.')}</p><div class="list">${ns.map(n=>`<button class="row" data-a="snaprest" data-n="${n}"><div class="row-main"><b>${fmtD(n.slice(5,15))}</b><span>${n.slice(5,15)}</span></div>${ic('chev','chev')}</button>`).join('')}</div>`:`<p class="desc" style="margin:0">${tr('Nessuna copia ancora: la prima viene creata alla prossima apertura dell\'app.','No copies yet: the first is created next time you open the app.')}</p>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`)});break;
    case 'snaprest':{const nm=t.dataset.n,cp=window.__cap,Fs=cp&&cp.Filesystem,Dr=cp&&cp.Directory;if(!Fs||!/^snap-\d{4}-\d\d-\d\d\.json$/.test(nm))break;
-     Fs.readFile({path:'snapshots/'+nm,directory:Dr.Data,encoding:'utf8'}).then(r=>{const j=JSON.parse(typeof r.data=='string'?r.data:'');if(!j||!Array.isArray(j.days))throw 0;closeSheet();const u=undoSnap(tr('Copia ripristinata','Copy restored'));S=norm(j);flush();applyFs();u();goTab('home')}).catch(()=>toast(tr('Copia non leggibile','Copy not readable')));break}
+     Fs.readFile({path:'snapshots/'+nm,directory:Dr.Data,encoding:'utf8'}).then(r=>{const j=JSON.parse(typeof r.data=='string'?r.data:'');if(!j||!Array.isArray(j.days))throw 0;closeSheet();const u=undoSnap(tr('Copia ripristinata','Copy restored'));S=norm(j);flush();applyFs();u();goTab('home')}).catch(()=>toast(tr('Non riesco a leggere questa copia: forse è danneggiata. Provane un\'altra data oppure importa un backup esportato.','I cannot read this copy: it may be damaged. Try another date or import an exported backup.')));break}
    case 'skiprest':{if(R&&!R.done){const v=finishRest(true);toast(tr('Recupero registrato: ','Rest logged: ')+clock(v))}stopRest();break}
    case 'pm':V.pm=t.dataset.m;render();break;
    case 'tg':{const g=t.dataset.g;V.h=V.h.includes(g)?V.h.filter(x=>x!=g):[...V.h,g];if(!V.h.length)V.h=['AVG'];render();break}
@@ -1706,7 +1910,7 @@ document.addEventListener('click',ev=>{
    case 'setfs':S.ui.fs=+t.dataset.k;applyFs();flush();render();break;
    case 'hstog':{const k=t.dataset.k;S.ui.hs[k]=S.ui.hs[k]?0:1;flush();render();break}
    case 'wsheet':weightSheet();break;
-   case 'wsave':{const i=$('ws-in')||$('w-in'),v=num(i?i.value:'');if(!v||v<20||v>400){toast(tr('Inserisci un peso valido in kg','Enter a valid weight in kg'));hap('warn');break}
+   case 'wsave':{const i=$('ws-in')||$('w-in'),v=num(i?i.value:'');if(!v||v<20||v>400){toast(tr('Il peso sembra sbagliato: scrivilo in kg, tra 20 e 400 (per esempio 72,5).','That weight looks wrong: enter it in kg, between 20 and 400 (for example 72.5).'));hap('warn');break}
      const k=dkey(),x=S.wlog.find(w=>w.d==k);if(x)x.w=v;else S.wlog.push({d:k,w:v});S.wlog.sort((a,b)=>a.d<b.d?-1:1);if(S.profile)S.profile.w=v;flush();closeSheet();render();toast(tr('Peso salvato','Weight saved'));break}
    case 'wdel':{const u=undoSnap(tr('Pesata eliminata','Entry deleted'));S.wlog=S.wlog.filter(x=>x.d!=t.dataset.d);flush();u();render();break}
    case 'editprof':profSheet();break;
@@ -1719,8 +1923,16 @@ document.addEventListener('click',ev=>{
      if(w&&w>=20&&w<=400){const k=dkey(),x=S.wlog.find(q=>q.d==k);if(x)x.w=w;else S.wlog.push({d:k,w});S.wlog.sort((a,b)=>a.d<b.d?-1:1)}
      flush();closeSheet();render();break}
    case 'addg':{const i=$('ng'),n=i.value.trim();if(!n)break;if(S.g.some(x=>x.toLowerCase()==n.toLowerCase())){toast(tr('Questo gruppo esiste già','This group already exists'));break}S.g.push(n);flush();render();break}
+   case 'renameg':{const g=t.dataset.g;sheet(tr('Rinomina gruppo','Rename group'),`<div class="fg"><label for="rg-n">${tr('Nome del gruppo','Group name')}</label><input type="text" id="rg-n" maxlength="40" value="${esc(g)}" autocomplete="off"></div><p class="desc" style="margin:0">${tr('Il nuovo nome vale ovunque: esercizi, progressi e storico. Il colore resta lo stesso.','The new name applies everywhere: exercises, progress and history. The color stays the same.')}</p>`,`<button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><span class="grow"></span><button class="btn-gold" data-a="renamego" data-g="${esc(g)}">${tr('Salva','Save')}</button>`);break}
+   case 'renamego':{const old=t.dataset.g,i=$('rg-n'),n=i?i.value.trim().slice(0,40):'';if(!n){toast(tr('Scrivi un nome','Enter a name'));break}
+     if(n==old){closeSheet();break}
+     if(S.g.some(x=>x!=old&&x.toLowerCase()==n.toLowerCase())){toast(tr('Questo gruppo esiste già','This group already exists'));break}
+     const keep=col(old);S.g=S.g.map(x=>x==old?n:x);S.gc=S.gc||{};delete S.gc[old];S.gc[n]=keep;
+     S.days.forEach(d=>d.e.forEach(e=>{if(e.g==old)e.g=n;if(Array.isArray(e.gs))e.gs=e.gs.map(x=>x==old?n:x)}));
+     S.hist.forEach(h=>{if(h.v&&Object.prototype.hasOwnProperty.call(h.v,old)){h.v[n]=h.v[old];delete h.v[old]}});
+     closeSheet();flush();render();toast(tr('Gruppo rinominato','Group renamed'));break}
    case 'delg':{const gn=t.dataset.g;const used=S.days.reduce((a,d)=>a+d.e.filter(e=>exG(e).includes(gn)).length,0);if(used){toast(tr(`${used} ${pl(used,'esercizio usa','esercizi usano','','')} questo gruppo: cambialo prima`,`${used} ${pl(used,'','','exercise uses','exercises use')} this group: change it first`));break}S.g=S.g.filter(x=>x!=gn);delete S.gc[gn];flush();render();break}
-   case 'rollnow':sheet(tr('Chiudere la settimana?','Close the week?'),`<p class="desc" style="margin:0">${tr('I risultati attuali vanno nello storico e diventano "la volta scorsa". I campi di questa settimana si svuotano.','Current results go to history and become "last time". This week\'s fields are cleared.')}</p>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><button class="btn-gold" data-a="rollgo">${tr('Chiudi settimana','Close week')}</button>`);break;
+   case 'rollnow':sheet(tr('Chiudere la settimana?','Close the week?'),`<p class="desc" style="margin:0">${tr('Da fare solo a fine settimana, quando hai finito tutti gli allenamenti. I risultati attuali vanno nello storico e diventano "la volta scorsa"; i campi di questa settimana si svuotano.','Do this only at the end of the week, once all workouts are done. Current results go to history and become "last time"; this week\'s fields are cleared.')}</p>${weekWarn()}`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><button class="btn-gold" data-a="rollgo">${tr('Chiudi settimana','Close week')}</button>`);break;
    case 'rollgo':{closeSheet();const u=undoSnap(tr('Settimana chiusa','Week closed'));roll(true);S.mc=dkey();flush();u();goTab('progress');break}
    case 'ss':{const D=ED,i=D?D.e.indexOf(E):-1;if(i<1)break;const on=ssToggle(D,i);flush();render();toast(on?tr('Superset creato','Superset created'):tr('Superset rimosso','Superset removed'));hap(12);break}
    case 'dupex':{const D=ED;if(!E||!D)break;if(D.e.length>=60){toast(tr('Massimo 60 esercizi per allenamento','Maximum 60 exercises per workout'));break}
@@ -1733,7 +1945,7 @@ document.addEventListener('click',ev=>{
    case 'exp':{const j=JSON.stringify(S);exportBackup(j).then(ok=>{if(!ok)expClipboard(j)});break}
    case 'pickbk':pickBackupFile();break;
    case 'imp':sheet(tr('Importa backup','Import backup'),`<div class="fg"><label for="bk">${tr('Incolla qui il backup','Paste the backup here')}</label><textarea id="bk"></textarea></div><div class="actions" style="margin-bottom:12px"><button class="btn-ghost sm" data-a="pickbk">${tr('Scegli file .json','Choose .json file')}</button></div><p class="desc" style="margin:0">${tr('Sostituisce i dati attuali. Accetta anche i backup della vecchia app Training.','Replaces current data. Old Training app backups are accepted too.')}</p>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><button class="btn-gold" data-a="impgo">${tr('Importa','Import')}</button>`);break;
-   case 'impgo':{try{const j=JSON.parse($('bk').value);if(!j||!Array.isArray(j.days))throw 0;const u=undoSnap(tr('Backup importato','Backup imported'));S=norm(j);if(!S.profile&&AUTH)S.profile=profFromUser(AUTH.user);if(!S.profile){flush();closeSheet();startOnb(true);break}flush();closeSheet();u();goTab('home')}catch(e){toast(tr('Il testo non è un backup valido','The text is not a valid backup'))}break}
+   case 'impgo':{try{const j=JSON.parse($('bk').value);if(!j||!Array.isArray(j.days))throw 0;const u=undoSnap(tr('Backup importato','Backup imported'));S=norm(j);if(!S.profile&&AUTH)S.profile=profFromUser(AUTH.user);if(!S.profile){flush();closeSheet();startOnb(true);break}flush();closeSheet();u();goTab('home')}catch(e){toast(tr('Questo testo non sembra un backup di Training. Copialo di nuovo per intero (inizia con { e finisce con }) oppure scegli il file .json.','This text does not look like a Training backup. Copy it again in full (it starts with { and ends with }) or pick the .json file.'))}break}
    case 'wipe':sheet(tr('Cancellare tutti i dati?','Delete all data?'),`<p class="desc" style="margin:0">${tr('Allenamenti, esercizi, serie, peso e storico vengono eliminati da questo telefono. Ripartirai dalla configurazione iniziale.','Workouts, exercises, sets, weight and history are deleted from this phone. You will restart from the initial setup.')}</p>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><button class="btn-danger" data-a="wipego">${tr('Cancella tutto','Delete everything')}</button></div>`.replace('</div>',''));break;
    case 'wipego':{closeSheet();S=norm({g:GR,days:[],hist:[],roll:lastSun(),lang:S.lang});if(AUTH){META.sent={};S.profile=null}flush();startOnb(false,AUTH?AUTH.user:null);break}
    default:cloudClick(a,t)
@@ -1743,7 +1955,7 @@ document.addEventListener('click',ev=>{
 function syncStatus(){const c=window.__cap&&window.__cap.StatusBar;if(!c)return;const r=document.documentElement;
   const dark=r.getAttribute('data-theme')=='dark'||(r.getAttribute('data-theme')!='light'&&(r.getAttribute('data-sys')=='dark'||matchMedia('(prefers-color-scheme:dark)').matches));
   try{c.setStyle({style:dark?c.Style.Dark:c.Style.Light});c.setBackgroundColor({color:dark?'#0C0D18':'#F3F4FB'})}catch(e){}}
-window.__setAppIcon=async k=>{const c=window.__cap&&window.__cap.AppIcon;if(!c)return;await c.change({name:ICON_NAMES[k]||ICON_NAMES.violet,suppressNotification:true})};
+window.__setAppIcon=async k=>{const c=window.__cap&&window.__cap.AppIcon;if(!c||!ICON_NAMES[k])return;await c.change({name:ICON_NAMES[k]||ICON_NAMES.violet,suppressNotification:true})};
 function setAppIcon(k){window.__setAppIcon(k).then(()=>toast('Icona aggiornata: l\'app potrebbe riaprirsi')).catch(()=>{})}
 function capInit(){const c=window.__cap;if(!c)return;
   try{c.SplashScreen&&c.SplashScreen.hide({fadeOutDuration:200}).catch(()=>{})}catch(e){}

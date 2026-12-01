@@ -633,3 +633,124 @@ button.row{width:100%;text-align:left;border-top:0;border-right:0;border-bottom:
 .srt-on .ex .ex-sum{display:block!important}
 .srt-on .ex .ex-tags{display:none!important}
 
+
+/* ---- v3.8: colore app (3 righe da 7 + riga personalizzata) ---- */
+.pgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px 0;justify-items:center}
+.acust{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.acust-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.acust-h b{display:block;font-size:14.5px}
+.acust-h span:not(.pdot){display:block;font-size:12.5px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+
+/* ---- v3.8: chiusura settimana ---- */
+.wkc-h{display:flex;align-items:center;gap:8px}
+.wkc-h svg{width:20px;height:20px;color:var(--accent)}
+.wkc-h b{font-size:16px}
+.wkc-h em{font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
+.wkc p{margin:8px 0 12px;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.wkc p b{color:var(--ink)}
+.wkc small{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.wkc.now{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent),var(--shadow)}
+
+/* ---- v3.8: scheda "Il tuo coach" ---- */
+.coachc h4{display:flex;align-items:center;gap:8px}
+.coachc h4 svg{width:20px;height:20px;color:var(--accent)}
+.csteps{margin:4px 0 14px;padding:0;list-style:none;counter-reset:cs}
+.csteps li{counter-increment:cs;position:relative;padding:0 0 10px 34px;font-size:13.5px;line-height:1.4;color:var(--ink)}
+.csteps li::before{content:counter(cs);position:absolute;left:0;top:-1px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:800;background:var(--accent-soft);color:var(--accent)}
+.coachc .lbl{display:block;margin-bottom:6px}
+
+/* ===== 3.9 ===== */
+/* indicatore di salvataggio sempre visibile */
+.saved{cursor:pointer;white-space:normal;line-height:1.25;text-align:left;max-width:100%}
+.top .saved{max-width:56vw}
+.saved.ok{color:var(--good);background:var(--good-soft)}
+.saved.busy{color:var(--muted);background:var(--surface-2)}
+.saved.warn{color:var(--warn);background:var(--warn-soft)}
+.saved.bad{color:var(--bad);background:var(--bad-soft)}
+.saved.pulse{animation:savedPop .55s var(--spring)}
+.saved .spin{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+.savedrow{display:flex;justify-content:flex-end;margin:-6px 0 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes savedPop{0%{transform:scale(1)}40%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes livePulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.7)}}
+@keyframes recapIn{from{opacity:0;transform:translate3d(0,12px,0) scale(.97)}}
+
+/* Home: cerchio = progresso dell'allenamento */
+.rg{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rg small{font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+
+/* frasi che spiegano i progressi */
+.why{display:flex;gap:9px;align-items:flex-start;margin:10px 0 0;padding:9px 12px;border-radius:14px;background:var(--surface-2);font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
+.why svg{flex:none;width:17px;height:17px;margin-top:1px;stroke-width:2.6;color:var(--muted)}
+.why span{flex:1;min-width:0}
+.why.good{background:var(--good-soft)}.why.good svg{color:var(--good)}
+.why.warn{background:var(--warn-soft)}.why.warn svg{color:var(--warn)}
+.whybox h4{margin-bottom:0}
+.exr .t .why{margin-top:7px;padding:6px 10px;font-size:12.5px}
+.exr .t .why span{font-size:12.5px;color:var(--ink)}
+.rec .why{margin-top:10px}
+
+/* scheda: esercizio in corso / prossimo */
+.ex.flow-cur{box-shadow:0 0 0 2px var(--accent),var(--shadow);background:color-mix(in srgb,var(--accent-soft) 45%,var(--surface))}
+.ex.flow-start{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+.ex.flow-next{outline:2px dashed color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:-2px}
+.ex.complete:not(.open){background:color-mix(in srgb,var(--good-soft) 45%,var(--surface))}
+.ex-tg .ex-t .flow-wrap{display:block;margin:0 0 4px}
+.ex-tg .ex-t .flow-wrap:empty{display:none}
+.ex-tg .ex-t .flow-tag{display:inline-flex;align-items:center;gap:6px;margin:0;padding:3px 9px;border-radius:99px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.flow-tag.cur,.flow-tag.start{background:var(--accent);color:var(--accent-ink)}
+.flow-tag.next{background:var(--accent-soft);color:var(--accent)}
+.flow-tag svg{width:12px;height:12px;stroke-width:3}
+.flow-tag .live{display:block;width:7px;height:7px;border-radius:50%;background:currentColor;animation:livePulse 1.4s ease-in-out infinite}
+/* serie completate visibili anche a esercizio chiuso */
+.ex-tg .ex-t .xpips{display:flex;gap:4px;margin-top:7px}
+.xpips em{display:block;flex:1;max-width:26px;height:6px;border-radius:4px;background:var(--line);font-style:normal;transition:background-color .3s}
+.xpips em.on{background:var(--good)}
+/* serie completata */
+.set::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:transparent}
+.set.has-drop::before{background:var(--warn)}
+.set.done{background:color-mix(in srgb,var(--good-soft) 70%,var(--surface))}
+.set.done .sn{background:var(--good);color:#fff}
+.set.done .set-t::before{content:attr(data-done);display:inline-flex;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--good);color:#fff;margin-right:6px}
+.mset.done .set-h .sn{background:var(--good);color:#fff}
+/* drop set = ambra, superset = colore dell'app, serie normale = neutra */
+.pill.dr,.ex-tags .tg.dr{background:var(--warn-soft);color:var(--warn)}
+.pv.dr{color:var(--warn)}.pv.dr b{background:var(--warn-soft)}
+.sec{background:var(--warn-soft)}
+.sec-h,.sec .last-l{color:var(--warn)}
+.ex.ss{box-shadow:inset -4px 0 0 var(--accent),var(--shadow)}
+.ex.ss.flow-cur,.ex.ss.flow-start{box-shadow:inset -4px 0 0 var(--accent),0 0 0 2px var(--accent),var(--shadow)}
+.kinds{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-6px 2px 14px;font-size:12px;font-weight:700;color:var(--muted)}
+.kinds span{display:inline-flex;align-items:center;gap:6px}
+.kinds i{display:block;width:12px;height:12px;border-radius:4px}
+.kinds .kn{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.kinds .kd{background:var(--warn)}
+.kinds .ks{background:var(--accent)}
+
+/* pulsante "Termina allenamento" */
+.fin{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:6px 0 14px;padding:16px;border-radius:20px;background:var(--surface);box-shadow:var(--shadow);border:2px dashed var(--line);color:var(--ink)}
+.fin>svg{flex:none;width:26px;height:26px;color:var(--muted)}
+.fin>div{flex:1;min-width:0}
+.fin b{display:block;font-size:16px;font-weight:800}
+.fin span{display:block;margin-top:2px;font-size:13px;font-weight:600;color:var(--muted)}
+.fin .chev{width:20px;height:20px}
+.fin.all{border:0;background:linear-gradient(135deg,var(--hero) 0%,var(--hero-2) 140%);color:var(--hero-ink);animation:savedPop .7s var(--spring)}
+.fin.all>svg,.fin.all span{color:var(--hero-ink)}
+.fin.all span{opacity:.85}
+
+/* riepilogo finale */
+.recap-hero{margin-bottom:12px}
+.recap-hero h2{font-size:26px}
+.recap .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.recap .stat{animation:recapIn .55s var(--spring) backwards}
+.recap .stat:nth-child(2){animation-delay:.05s}.recap .stat:nth-child(3){animation-delay:.1s}
+.recap .stat:nth-child(4){animation-delay:.15s}.recap .stat:nth-child(5){animation-delay:.2s}.recap .stat:nth-child(6){animation-delay:.25s}
+.recap-hl{display:flex;align-items:center;gap:12px;padding:11px 0}
+.recap-hl+.recap-hl{border-top:1px solid var(--line)}
+.recap-hl p{flex:1;min-width:0;font-size:14.5px;font-weight:600;line-height:1.35}
+.recap-ic{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--accent-soft);color:var(--accent)}
+.recap-ic svg{width:17px;height:17px;stroke-width:2.8}
+.recap-ic.ok{background:var(--good-soft);color:var(--good)}
+.recap .exr{gap:12px}
+.recap-saved{display:flex;justify-content:center;margin-top:12px}
+.recap-saved .saved{cursor:default}
