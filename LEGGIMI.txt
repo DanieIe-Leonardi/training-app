@@ -149,6 +149,10 @@ NOVITA 3.9 (solo app: il server training-api non cambia)
   alla chiusura dell'ultima serie compare anche un avviso con "Riepilogo"). Il riepilogo mostra frase motivante, serie, esercizi,
   volume, ripetizioni, serie migliorate (o carichi mantenuti), record, punti forti e dettaglio per esercizio.
 
+NOVITA 3.9.1
+- L'icona dell'app non cambia piu' con il colore scelto: il colore vale solo per l'interfaccia.
+- Serie completata con drop set: "Fatta" e "Drop set" stanno su una riga propria sotto i pulsanti, non vengono piu' coperti.
+
 NOVITA 3.6 (per i superset serve aggiornare anche training-api/lib/sanitize.php sul server)
 - APK firmato sempre con la stessa chiave: ogni release si installa sopra la precedente senza disinstallare
   e senza perdere i dati. Vedi "FIRMA DELL'APK" qui sotto: va fatta UNA volta sola.
