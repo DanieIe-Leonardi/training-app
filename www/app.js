@@ -900,7 +900,7 @@ function weekCloseCard(){
   const we=weekendNow();
   return `<div class="card wkc ${we?'now':''}"><div class="wkc-h">${ic('flag')}<b>${tr('Fine settimana','End of the week')}</b>${we?`<em>${tr('È il momento','It is time')}</em>`:''}</div>
    <p>${tr('Da fare <b>solo a fine settimana</b>, quando hai finito tutti gli allenamenti. I risultati vanno nello storico e i valori attuali diventano "la volta scorsa".','To do <b>only at the end of the week</b>, once all workouts are done. Results go to history and current values become "last time".')}</p>
-   ${isM()?`<button class="${we?'btn-gold':'btn-ghost'} block" data-a="maintclose">${ic('flag')}${tr('Chiudi la settimana','Close the week')}</button>`:''}
+   <button class="${we?'btn-gold':'btn-ghost'} block" data-a="${isM()?'maintclose':'rollnow'}">${ic('flag')}${tr('Chiudi la settimana','Close the week')}</button>
    ${we?'':`<small>${tr('Oggi non è fine settimana: usalo solo se ti serve davvero.','Today is not the weekend: use it only if you really need to.')}</small>`}</div>`}
 const weekWarn=()=>weekendNow()?'':`<p class="desc" style="margin:10px 0 0;color:var(--bad);font-weight:700">${tr('Attenzione: oggi non è fine settimana. Chiudila solo se hai davvero finito.','Careful: today is not the weekend. Close it only if you are really done.')}</p>`;
 const maintBanner=()=>{if(!isM()||!S.days.length||!S.ui.hs.banner)return false;const n=new Date(),h=n.getHours();return n.getDay()===0&&h>=14&&h<20&&S.mc!==dkey()};
