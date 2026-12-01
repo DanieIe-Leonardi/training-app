@@ -249,3 +249,224 @@ test('sync: un conflitto su log/impostazioni unisce i dati invece di sovrascrive
   assert.equal(r.lang, 'en'); assert.deepEqual(r.gc, { x: 1 });
   t.close();
 });
+
+test('gruppi muscolari: la matita li rinomina ovunque e tiene il colore', async () => {
+  const t = await boot(plan4(), '#settings');
+  t.ev("S.hist=[{n:1,d:'2026-01-04',v:{Petto:50,Schiena:40},x:1}];save()");
+  const colBefore = t.ev("col('Petto')");
+  const btn = await waitFor(() => t.doc.querySelector('[data-a=renameg][data-g=Petto]'));
+  btn.click();
+  const inp = await waitFor(() => t.doc.getElementById('rg-n'));
+  inp.value = 'Pettorali';
+  t.doc.querySelector('[data-a=renamego]').click();
+  const r = t.ev(`({g:S.g.includes('Pettorali')&&!S.g.includes('Petto'),e:S.days[0].e[0].g+'|'+S.days[0].e[0].gs.join(),h:Object.keys(S.hist[0].v).sort().join(),c:col('Pettorali')})`);
+  assert.ok(r.g); assert.equal(r.e, 'Pettorali|Pettorali'); assert.equal(r.h, 'Pettorali,Schiena'); assert.equal(r.c, colBefore);
+  // nome gia' esistente: rifiutato
+  t.ev("document.querySelector('[data-a=renameg][data-g=Schiena]').click()");
+  const i2 = await waitFor(() => t.doc.getElementById('rg-n'));
+  i2.value = 'pettorali';
+  t.doc.querySelector('[data-a=renamego]').click();
+  assert.ok(t.ev("S.g.includes('Schiena')"), 'un nome gia in uso non deve essere accettato');
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('scorsa volta: si puo correggere con la matita', async () => {
+  const t = await boot(plan4(), '#day/d1');
+  t.ev("EXO.add('a');render()");
+  const pen = await waitFor(() => t.doc.querySelector('#xb_a [data-a=editset][data-s="0"]'));
+  pen.click();
+  const rep = await waitFor(() => t.doc.getElementById('es-0'));
+  rep.value = '12'; t.doc.getElementById('es-1').value = '40';
+  t.doc.querySelector('[data-a=setsave]').click();
+  const p = t.ev("S.days[0].e[0].s[0].p.slice(0,2)");
+  assert.equal(p[0], 12); assert.equal(p[1], 40);
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('colore app: 21 colori e riga personalizzata con slider', async () => {
+  const t = await boot(plan4(), '#settings');
+  assert.equal(t.doc.querySelectorAll('.pgrid .pdot').length, 21, '3 righe da 7 = 21 colori');
+  const h = await waitFor(() => t.doc.getElementById('ac-h'));
+  h.value = '200'; t.doc.getElementById('ac-s').value = '80'; t.doc.getElementById('ac-l').value = '45';
+  h.dispatchEvent(new t.win.Event('input', { bubbles: true }));
+  const a = t.ev('S.accent');
+  assert.match(a, /^#[0-9A-F]{6}$/);
+  assert.equal(t.ev("document.documentElement.style.getPropertyValue('--accent')").length > 0, true);
+  assert.equal(t.ev("norm(JSON.parse(JSON.stringify(S))).accent"), a, 'il colore personalizzato deve sopravvivere a salvataggio e ricarica');
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('chiusura settimana: scheda in Home con avviso "solo a fine settimana"', async () => {
+  const t = await boot(plan4());
+  const c = t.doc.querySelector('.wkc');
+  assert.ok(c, 'manca la scheda Fine settimana in Home');
+  assert.match(c.textContent, /solo a fine settimana/i);
+  assert.ok(c.querySelector('[data-a=rollnow]'));
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('coach: nella scheda di un allenamento gli esercizi usano lo stesso layout con margini', async () => {
+  const t = await boot(plan4());
+  t.ev("CTX={mode:'coach',id:7,label:'Mario',state:'ok'}");
+  const html = t.ev("viewCoachDay('d1')");
+  const box = t.doc.createElement('div'); box.innerHTML = html;
+  const exs = box.querySelectorAll('.ex');
+  assert.ok(exs.length >= 1);
+  exs.forEach(e => {
+    assert.ok(e.classList.contains('open'));
+    assert.ok(e.querySelector('.ex-body > .ex-in .set'), 'le serie devono stare dentro .ex-in (che ha il padding)');
+    assert.ok(e.querySelector('.ex-in > .ex-f'), 'i pulsanti serie devono stare dentro .ex-in');
+  });
+  t.close();
+});
+
+/* ===== 3.9: Home, frasi che spiegano, scheda leggibile, salvataggio, errori, riepilogo ===== */
+const typeSet = (t, eid, si, vals) => {
+  vals.forEach((v, j) => {
+    if (v == null) return;
+    const el = t.doc.querySelector(`input[data-e="${eid}"][data-s="${si}"][data-i="${j}"]`);
+    el.value = String(v);
+    el.dispatchEvent(new t.win.Event('input', { bubbles: true }));
+    el.dispatchEvent(new t.win.Event('change', { bubbles: true }));
+  });
+};
+
+test('Home: il numero nel cerchio e\' spiegato come progresso dell\'allenamento', async () => {
+  const t = await boot(plan4());
+  const hint = t.doc.querySelector('.list').previousElementSibling;
+  assert.match(hint.textContent, /numero nel cerchio è il progresso di quell'allenamento/i);
+  const rg = t.doc.querySelector('.row .rg');
+  assert.ok(rg, 'manca il riquadro del cerchio');
+  assert.match(rg.querySelector('small').textContent, /progresso/i);
+  assert.match(rg.getAttribute('aria-label'), /Progresso: serie migliorate/);
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('errori: messaggi umani, spiegano cosa e\' successo e cosa fare', async () => {
+  const t = await boot(plan4());
+  const m = k => t.win.eval(`errMsg({error:${JSON.stringify(k)}})`);
+  assert.match(m('network'), /Controlla la connessione.*dati restano al sicuro/);
+  assert.match(m('bad_credentials'), /Password dimenticata/);
+  assert.match(m('email_taken'), /Accedi con quella/);
+  assert.match(m('server_error'), /non è colpa tua/);
+  assert.match(m('invalid_email'), /@/);
+  const unk = m('qualcosa_di_nuovo');
+  assert.match(unk, /Riprova tra poco/);
+  assert.match(unk, /codice: qualcosa_di_nuovo/, 'il codice resta, ma come dettaglio dopo la spiegazione');
+  assert.ok(unk.indexOf('Riprova') < unk.indexOf('codice'));
+  t.close();
+});
+
+test('scheda: esercizio in corso, prossimo e serie completate sempre evidenti', async () => {
+  const t = await boot(plan4(), '#day/d1');
+  await waitFor(() => t.doc.querySelector('.ex'));
+  assert.ok(t.doc.querySelector('#x_a.flow-start'), 'all\'inizio si parte dal primo');
+  assert.ok(t.doc.querySelector('#x_b.flow-next'));
+  assert.match(t.doc.querySelector('#xf_a').textContent, /Inizia da qui/i);
+  typeSet(t, 'a', 0, [8, 40]);
+  await waitFor(() => t.doc.querySelector('#x_a.flow-cur'));
+  assert.match(t.doc.querySelector('#xf_a').textContent, /In corso/i);
+  assert.ok(t.doc.querySelector('#x_b.flow-next'));
+  assert.ok(t.doc.querySelector('#set_a_0.done'), 'la serie fatta deve avere la classe done');
+  assert.equal(t.doc.querySelectorAll('#xp_a em.on').length, 1, 'un trattino pieno per serie completata, anche a esercizio chiuso');
+  typeSet(t, 'a', 1, [8, 40]); typeSet(t, 'a', 2, [8, 40]);
+  await waitFor(() => t.doc.querySelector('#x_a.complete'));
+  assert.ok(t.doc.querySelector('#x_b.flow-start'), 'finito A, B diventa quello da fare ora');
+  assert.ok(t.doc.querySelector('#x_c.flow-next'));
+  assert.equal(t.doc.querySelectorAll('.ex.flow-cur, .ex.flow-start').length, 1);
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('scheda: superset, drop set e serie normali si distinguono', async () => {
+  const drop = [8, 40, 0, 4, 30, 0, null];
+  const state = baseState([{ id: 'd1', n: 'Petto', e: [ex('a', 'A', 'Petto'), ex('b', 'B', 'Petto'), ex('c', 'C', 'Schiena', { s: [{ p: drop, c: [null, null, null, null, null, null, null] }, { p: [8, 40, 0, null, null, null, null], c: [null, null, null, null, null, null, null] }] })] }]);
+  const t = await boot(state, '#day/d1');
+  await waitFor(() => t.doc.querySelector('.ex'));
+  t.doc.querySelector('#x_b [data-a="ss"]').click();
+  assert.ok(t.doc.querySelector('#x_a.ss') && t.doc.querySelector('#x_b.ss'), 'superset con classe propria');
+  assert.ok(t.doc.querySelector('#set_c_0.has-drop'), 'la serie con drop set e\' marcata');
+  assert.ok(!t.doc.querySelector('#set_c_1.has-drop'), 'la serie normale no');
+  assert.ok(t.doc.querySelector('.kinds'), 'legenda dei tre tipi');
+  assert.match(t.doc.querySelector('.kinds').textContent, /Serie normale.*Drop set.*Superset/);
+  t.close();
+});
+
+test('salvataggio: l\'indicatore e\' nella scheda, passa da "Salvo" a "Salvato" con l\'ora', async () => {
+  const t = await boot(plan4(), '#day/d1');
+  await waitFor(() => t.doc.querySelector('#saved'));
+  typeSet(t, 'a', 0, [8, 40]);
+  assert.match(t.doc.querySelector('#saved').textContent, /Salvo/);
+  await waitFor(() => /Salvato sul telefono · \d/.test(t.doc.querySelector('#saved').textContent), 3000);
+  assert.ok(t.doc.querySelector('#saved').classList.contains('ok'));
+  t.doc.querySelector('#saved').click();
+  assert.match(t.doc.querySelector('.sheet').textContent, /Tutto salvato/);
+  assert.match(t.doc.querySelector('.sheet').textContent, /Ultimo salvataggio alle/);
+  t.close();
+});
+
+test('salvataggio: se il telefono rifiuta la scrittura lo dice e spiega cosa fare', async () => {
+  const t = await boot(plan4(), '#day/d1');
+  await waitFor(() => t.doc.querySelector('#saved'));
+  t.win.Storage.prototype.setItem = () => { throw new Error('quota'); };
+  typeSet(t, 'a', 0, [8, 40]);
+  await waitFor(() => t.doc.querySelector('#saved.bad'), 3000);
+  assert.match(t.doc.querySelector('#saved').textContent, /Non salvato/);
+  t.doc.querySelector('#saved').click();
+  assert.match(t.doc.querySelector('.sheet').textContent, /memoria è piena/);
+  assert.ok(t.doc.querySelector('[data-a="saveretry"]'));
+  t.close();
+});
+
+test('progressi spiegati: frasi accanto ai grafici', async () => {
+  const state = baseState([{ id: 'd1', n: 'Petto', e: [ex('a', 'A', 'Petto', { s: [{ p: [8, 40, 0, null, null, null, 120], c: [10, 40, 0, null, null, null, 120] }] })] }]);
+  const t = await boot(state, '#progress');
+  await waitFor(() => t.doc.querySelector('.whybox'));
+  const txt = t.doc.getElementById('view').textContent;
+  assert.match(txt, /Hai aumentato la forza stimata\./);
+  assert.ok(t.doc.querySelector('.exr .why.good'), 'frase anche sulla riga dell\'esercizio');
+  // esercizio fermo: nessun record da 4 settimane
+  t.win.eval(`S.pr['a']={w:40,r:8,e:50.7,d:addDays(dkey(),-28),h:[{d:addDays(dkey(),-28),t:0,e:50.7,w:40,r:8}]};V.pm='records';route()`);
+  assert.match(t.doc.getElementById('view').textContent, /Questo esercizio è fermo da 4 settimane\./);
+  // costanza: 3 settimane chiuse + la settimana in corso (gia' completa) = 4 di fila
+  t.win.eval(`S.cw={};[1,2,3].forEach(i=>{S.cw[addDays(rollDate(),-7*i)]={c:100,d:3,t:3}});route()`);
+  assert.match(t.doc.getElementById('view').textContent, /Hai completato 4 settimane consecutive\./);
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('mantenimento: "Hai mantenuto i carichi" quando la forza non cambia', async () => {
+  const state = baseState([{ id: 'd1', n: 'Petto', e: [ex('a', 'A', 'Petto', { s: [{ p: [8, 40, 0, null, null, null, 120], c: [8, 40, 0, null, null, null, 120] }] })] }], { mode: 'maintain' });
+  const t = await boot(state, '#progress');
+  await waitFor(() => t.doc.querySelector('.whybox'));
+  assert.match(t.doc.getElementById('view').textContent, /Hai mantenuto i carichi\./);
+  t.close();
+});
+
+test('riepilogo finale: pulsante in fondo, completamento, statistiche e frase motivante', async () => {
+  const t = await boot(plan4(), '#day/d1');
+  await waitFor(() => t.doc.querySelector('#fin'));
+  assert.ok(t.doc.querySelector('#fin.none'));
+  t.doc.querySelector('#fin').click();
+  assert.ok(!t.doc.querySelector('.recap'), 'senza serie non si apre il riepilogo');
+  ['a', 'b', 'c', 'd'].forEach(id => [0, 1, 2].forEach(i => typeSet(t, id, i, [10, 40])));
+  await waitFor(() => t.doc.querySelector('#fin.all'));
+  assert.match(t.doc.querySelector('#fin').textContent, /Allenamento completato/);
+  t.doc.querySelector('#fin').click();
+  const r = await waitFor(() => t.doc.querySelector('.recap'));
+  assert.match(r.textContent, /12\/12/);
+  assert.match(r.textContent, /4\/4/);
+  assert.match(r.querySelector('.recap-hero h2').textContent, /record|incorniciare|completato/i);
+  assert.match(r.textContent, /Tutto salvato|Salvato sul telefono/);
+  assert.equal(r.querySelectorAll('.recap-hl').length >= 1, true);
+  assert.equal(r.querySelectorAll('.exr').length, 4);
+  t.doc.querySelector('[data-a="finhome"]').click();
+  assert.equal(t.win.location.hash, '#home');
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
