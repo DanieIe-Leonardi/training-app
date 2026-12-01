@@ -441,7 +441,6 @@ const eqLabel=e=>{if(!e.eq)return '';if(e.eq=='bb'&&e.bw)return L()=='en'?`${e.b
 const hasBar=e=>!e.eq||e.eq=='bb';
 const barKg=e=>e.eq=='bb'&&e.bw?e.bw:null;
 const dropN=e=>e.s.filter(x=>hasDrop(x.p)||hasDrop(x.c)).length;
-const dropPill=x=>hasDrop(x.p)||hasDrop(x.c)?`<span class="pill dr">${ic('drop')}Drop set</span>`:'';
 function exTags(e,M,sm){
   return `<div class="ex-tags">${ssTag(sm)}${exG(e).map(g=>`<span class="tg" style="--c:${col(g)}"><i></i>${esc(g)}</span>`).join('')}${e.eq?`<span class="tg eq">${ic(EQI[e.eq])}${esc(eqLabel(e))}</span>`:''}${M&&e.tr?`<span class="tg">${e.s.length}×${e.tr}</span>`:''}</div>`;
 }
@@ -469,7 +468,7 @@ function setHtml(e,s,i){
   const key=e.id+'_'+i,mk=key+'|'+(hasDrop(p)?1:0),ovr=DROPM.get(mk);
   /* il drop set si apre da solo se la volta scorsa quella serie lo aveva (o se c'e' gia' scritto qualcosa), altrimenti resta chiuso */
   const open=hasDrop(c)||(ovr!=null?ovr:hasDrop(p));
-  return `<div class="set ${open?'open':''} ${has(c)?'done':''} ${hasDrop(p)||hasDrop(c)?'has-drop':''}" id="set_${key}" data-k="${mk}"><div class="set-h"><span class="sn">${i+1}</span><span class="set-t" id="dp_${key}" data-done="${tr('Fatta','Done')}">${dropPill(s)}</span>
+  return `<div class="set ${open?'open':''} ${has(c)?'done':''} ${hasDrop(p)||hasDrop(c)?'has-drop':''}" id="set_${key}" data-k="${mk}"><div class="set-h"><span class="sn">${i+1}</span><span class="set-t" id="dp_${key}" data-done="${tr('Fatta','Done')}"></span>
    <button class="mini" data-a="same" data-e="${e.id}" data-s="${i}" aria-label="${tr('Ripeti come la volta scorsa','Repeat last time')}" title="${tr('Ripeti come prima','Same as before')}">${ic('redo')}</button><button class="mini" data-a="editset" data-e="${e.id}" data-s="${i}" aria-label="${tr('Correggi i valori della scorsa volta','Fix last time values')}" title="${tr('Correggi la scorsa volta','Fix last time')}">${ic('edit')}</button>${timer}
    <span class="bd ${bdCls(chk(s))}" id="bd_${key}">${badge(chk(s))}</span>${prNow(e,c)?`<span class="prb" id="pr_${key}">${prBadge(prTxt(S.pr[e.id].e))}</span>`:''}</div>
    ${lastMain(p,U)}
