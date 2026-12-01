@@ -24,7 +24,6 @@ const THEMES={
  slate:{light:{accent:'#475569',ink:'#ffffff',soft:'#E2E8F0',hero:'#1E293B',hero2:'#64748B'},dark:{accent:'#94A3B8',ink:'#0F172A',soft:'#334155',hero:'#1E293B',hero2:'#64748B'}},
  wine:{light:{accent:'#9F1239',ink:'#ffffff',soft:'#FCE7EC',hero:'#4C0519',hero2:'#BE123C'},dark:{accent:'#F0719A',ink:'#3F0316',soft:'#5C0A25',hero:'#4C0519',hero2:'#BE123C'}}
 };
-/* 21 colori = 3 righe piene da 7. Solo i primi 20 hanno un'icona dell'app (alias Android): per gli altri l'icona non cambia. */
 const isHexAcc=a=>/^#[0-9a-f]{6}$/i.test(String(a||''));
 function themeFromHex(x){
   const[h,sa,l]=hex2hsl(x),S2=Math.max(15,sa),mid=Math.min(58,Math.max(45,l));
@@ -32,7 +31,6 @@ function themeFromHex(x){
          dark:{accent:hsl2hex(h,S2,Math.max(l,66)),ink:hsl2hex(h,60,10),soft:hsl2hex(h,Math.min(S2,60),22),hero:hsl2hex(h,Math.min(S2,70),22),hero2:hsl2hex(h,S2,mid)}}}
 const ACCENT_EN={red:'Red',coral:'Coral',orange:'Orange',amber:'Amber',yellow:'Yellow',lime:'Lime',grass:'Grass',emerald:'Green',teal:'Teal',cyan:'Cyan',sky:'Sky',blue:'Blue',indigo:'Indigo',violet:'Violet',purple:'Purple',magenta:'Magenta',pink:'Pink',rose:'Rose',brown:'Brown',slate:'Slate',wine:'Wine'};
 const ACCENT_LBL={red:'Rosso',coral:'Corallo',orange:'Arancio',amber:'Ambra',yellow:'Giallo',lime:'Lime',grass:'Prato',emerald:'Verde',teal:'Turchese',cyan:'Ciano',sky:'Azzurro',blue:'Blu',indigo:'Indaco',violet:'Viola',purple:'Porpora',magenta:'Magenta',pink:'Fucsia',rose:'Rosa',brown:'Marrone',slate:'Ardesia',wine:'Vino'};
-const ICON_NAMES=Object.fromEntries(Object.keys(THEMES).filter(k=>k!='wine').map(k=>['' + k,'MainActivity'+k[0].toUpperCase()+k.slice(1)]));
 const curAccent=()=>{try{return localStorage.getItem('tr_accent')||'violet'}catch(e){return 'violet'}};
 function applyAccent(name){
   const t=isHexAcc(name)?themeFromHex(name):(THEMES[name]||THEMES.violet),r=document.documentElement;
@@ -696,7 +694,7 @@ function viewSettingsBase(){
   <div class="card"><h4>${tr('Lingua','Language')}</h4><div class="seg">${[['it','Italiano'],['en','English']].map(([k,l])=>`<button data-a="setlang" data-k="${k}" class="${S.lang==k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h4>${tr('Tipo di scheda','Plan type')}</h4><p class="desc">${tr('Progresso: serie costanti, rep che cambiano di settimana in settimana, confronto con la volta scorsa. Mantenimento: serie e rep sempre uguali, conta la costanza.','Progress: fixed sets, reps change week to week, compared with last time. Maintenance: sets and reps always the same, consistency is what counts.')}</p><div class="seg full">${[['progress',tr('Progresso','Progress')],['maintain',tr('Mantenimento','Maintenance')]].map(([k,l])=>`<button data-a="setmode" data-k="${k}" class="${S.mode==k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h4>${tr('Aspetto','Appearance')}</h4><p class="desc">${tr('Tema chiaro, scuro oppure automatico (segue il telefono).','Light, dark or automatic (follows the phone).')}</p><div class="seg" id="theme-seg">${[['auto','Auto'],['light',tr('Chiaro','Light')],['dark',tr('Scuro','Dark')]].map(([k,l])=>`<button data-a="theme" data-t="${k}" class="${th==k?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="card"><h4>${tr('Colore dell\'app','App color')}</h4><p class="desc">${tr('Vale sia in tema chiaro che scuro. I colori della tavolozza cambiano anche l\'icona dell\'app; quello personalizzato no.','Works in light and dark theme. Palette colors also change the app icon; the custom color does not.')}</p><div class="pgrid" role="radiogroup" aria-label="${tr('Colore dell\'app','App color')}">${Object.entries(THEMES).map(([k,t])=>{const nm=L()=='en'?ACCENT_EN[k]:ACCENT_LBL[k],on=k==accOf();return `<button class="pdot ${on?'on':''}" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}" role="radio" aria-checked="${on}" aria-label="${nm}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></button>`}).join('')}</div>${accCustomRow()}</div>
+  <div class="card"><h4>${tr('Colore dell\'app','App color')}</h4><p class="desc">${tr('Vale sia in tema chiaro che scuro.','Works in light and dark theme.')}</p><div class="pgrid" role="radiogroup" aria-label="${tr('Colore dell\'app','App color')}">${Object.entries(THEMES).map(([k,t])=>{const nm=L()=='en'?ACCENT_EN[k]:ACCENT_LBL[k],on=k==accOf();return `<button class="pdot ${on?'on':''}" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}" role="radio" aria-checked="${on}" aria-label="${nm}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></button>`}).join('')}</div>${accCustomRow()}</div>
   <div class="card"><h4>${tr('Personalizzazione','Customization')}</h4>
    <div class="opt-row"><span>${tr('Dimensione testo','Text size')}</span>${sg('fs',[[.92,'S'],[1,'M']],S.ui.fs)}</div>
    <div class="opt-row"><span>${tr('Densità','Density')}</span>${sg('dens',[['compact',tr('Compatta','Compact')],['normal',tr('Normale','Normal')],['comfy',tr('Comoda','Comfy')]],S.ui.dens)}</div>
@@ -1903,7 +1901,7 @@ document.addEventListener('click',ev=>{
    case 'pm':V.pm=t.dataset.m;render();break;
    case 'tg':{const g=t.dataset.g;V.h=V.h.includes(g)?V.h.filter(x=>x!=g):[...V.h,g];if(!V.h.length)V.h=['AVG'];render();break}
    case 'theme':{const k=t.dataset.t;S.theme=k;if(CTX.mode!='self'){flush();render();break}try{localStorage.setItem('tr_theme',k)}catch(_){}const r=document.documentElement;r.classList.add('theming');if(k=='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',k);applyAccent(accOf());flush();render();setTimeout(()=>r.classList.remove('theming'),400);break}
-   case 'setaccent':{const k=t.dataset.k;S.accent=k;if(CTX.mode=='self'){try{localStorage.setItem('tr_accent',k)}catch(_){}document.documentElement.classList.add('theming');applyAccent(k);setAppIcon(k);setTimeout(()=>document.documentElement.classList.remove('theming'),400)}flush();render();break}
+   case 'setaccent':{const k=t.dataset.k;S.accent=k;if(CTX.mode=='self'){try{localStorage.setItem('tr_accent',k)}catch(_){}document.documentElement.classList.add('theming');applyAccent(k);setTimeout(()=>document.documentElement.classList.remove('theming'),400)}flush();render();break}
    case 'cpdone':closeSheet();render();break;
    case 'setlang':S.lang=t.dataset.k;if(CTX.mode=='self'){try{localStorage.setItem('tr_lang',S.lang)}catch(_){}document.documentElement.lang=S.lang;$('nav').innerHTML=''}flush();syncReminder();render();break;
    case 'setmode':{const pend=S.roll<lastSun();S.mode=t.dataset.k;if(!pend)S.roll=lastSun();if(isM())fillTargets();flush();syncReminder();render();toast(isM()?tr('Scheda mantenimento attiva','Maintenance plan on'):tr('Scheda progresso attiva','Progress plan on'));break}
@@ -1955,14 +1953,11 @@ document.addEventListener('click',ev=>{
 function syncStatus(){const c=window.__cap&&window.__cap.StatusBar;if(!c)return;const r=document.documentElement;
   const dark=r.getAttribute('data-theme')=='dark'||(r.getAttribute('data-theme')!='light'&&(r.getAttribute('data-sys')=='dark'||matchMedia('(prefers-color-scheme:dark)').matches));
   try{c.setStyle({style:dark?c.Style.Dark:c.Style.Light});c.setBackgroundColor({color:dark?'#0C0D18':'#F3F4FB'})}catch(e){}}
-window.__setAppIcon=async k=>{const c=window.__cap&&window.__cap.AppIcon;if(!c||!ICON_NAMES[k])return;await c.change({name:ICON_NAMES[k]||ICON_NAMES.violet,suppressNotification:true})};
-function setAppIcon(k){window.__setAppIcon(k).then(()=>toast('Icona aggiornata: l\'app potrebbe riaprirsi')).catch(()=>{})}
 function capInit(){const c=window.__cap;if(!c)return;
   try{c.SplashScreen&&c.SplashScreen.hide({fadeOutDuration:200}).catch(()=>{})}catch(e){}
   try{c.App&&c.App.addListener('appUrlOpen',ev=>deepLink(ev&&ev.url))}catch(e){}
   try{c.App&&c.App.addListener('backButton',({canGoBack})=>{if($('sheet-root').firstElementChild){closeSheet();return}if(canGoBack)history.back();else c.App.exitApp()})}catch(e){}
   try{if(c.Keyboard){c.Keyboard.addListener('keyboardWillShow',()=>document.body.classList.add('kb'));c.Keyboard.addListener('keyboardWillHide',()=>document.body.classList.remove('kb'))}}catch(e){}
-  window.__setAppIcon(curAccent()).catch(()=>{});
 }
 function firstRun(){if(hadStore)return;try{if(localStorage.getItem('tr_seeded'))return;localStorage.setItem('tr_seeded','1')}catch(e){}
   sheet('Vuoi un esempio per iniziare?','<p class="desc" style="margin:0">Puoi usare un allenamento di esempio per capire come funziona, oppure partire da zero.</p>',

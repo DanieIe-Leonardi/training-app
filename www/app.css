@@ -754,3 +754,9 @@ button.row{width:100%;text-align:left;border-top:0;border-right:0;border-bottom:
 .recap .exr{gap:12px}
 .recap-saved{display:flex;justify-content:center;margin-top:12px}
 .recap-saved .saved{cursor:default}
+
+/* 3.9.1: "Fatta" + "Drop set" su una riga propria, cosi' i pulsanti non li coprono */
+.set.done.has-drop .set-h{flex-wrap:wrap;row-gap:8px}
+.set.done.has-drop .sn{margin-right:auto}
+.set.done.has-drop .set-t{order:3;flex:1 0 100%;flex-wrap:wrap}
+.set-t{flex-wrap:wrap;row-gap:4px}
