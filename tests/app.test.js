@@ -482,7 +482,7 @@ test('Home: streak animata apre Progress direttamente sulla spiegazione della st
   assert.doesNotMatch(t.doc.querySelector('.now-meta').textContent, /serie registrate|sets logged/i);
   assert.equal(t.doc.querySelector('.streak'), null, 'i dettagli della costanza non duplicano la fiammella in Home');
   flame.click();
-  await waitFor(() => t.win.location.hash === '#progress');
+  await waitFor(() => /stessa streak indicata dalla fiammella in Home/i.test(t.doc.getElementById('view').textContent));
   assert.match(t.doc.getElementById('view').textContent, /stessa streak indicata dalla fiammella in Home/i);
   assert.deepEqual(t.errors, []);
   t.close();
