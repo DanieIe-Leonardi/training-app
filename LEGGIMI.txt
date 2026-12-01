@@ -122,6 +122,33 @@ NOVITA 3.5 (per i gruppi multipli e l'attrezzo serve aggiornare anche training-a
   capacitor.config.json. config.js segnala nella console un indirizzo API non valido.
 - CSS: sfondi di riserva per le WebView senza color-mix().
 
+NOVITA 3.8
+- Gruppi muscolari: in Impostazioni la matita accanto a ogni gruppo lo rinomina in esercizi, storico e progressi (il colore resta).
+- Scheda "Il tuo coach" in Impostazioni: i tre passi, il codice sempre visibile con pulsante Copia, coach collegati e nuovo codice.
+- Fine settimana: scheda in Home (in evidenza sabato e domenica) che spiega che la chiusura si fa solo a fine settimana; la conferma avvisa se oggi non lo e'.
+- Scorsa volta: in ogni serie la matita permette di correggere i valori della scorsa volta (rep, peso, spot, drop set).
+- Colore dell'app: 21 colori (3 righe da 7) piu' una riga con tre slider (tonalita', saturazione, luminosita'). Il colore personalizzato non cambia l'icona dell'app, come il nuovo colore Vino.
+- Vista coach di un allenamento: stesso layout degli esercizi dell'allenamento del cliente, con margini corretti.
+
+NOVITA 3.9 (solo app: il server training-api non cambia)
+- Home: sopra la lista degli allenamenti una riga spiega che il numero nel cerchio e' il progresso di quell'allenamento
+  (serie migliorate rispetto alla volta scorsa; nel Mantenimento serie completate). Sotto il cerchio c'e' la scritta "progresso".
+- Progressi spiegati: accanto ai grafici compaiono frasi brevi ("Hai aumentato la forza stimata.", "Hai mantenuto i carichi.",
+  "Hai completato 3 settimane consecutive.", "Questo esercizio e' fermo da 4 settimane.") in Progress (Settimana, Storico, Record),
+  sulla riga di ogni esercizio e nella card Costanza della Home.
+- Scheda piu' leggibile: l'esercizio in corso e' sempre evidenziato (etichetta "In corso", o "Inizia da qui" se non hai ancora
+  cominciato) e il prossimo ha il bordo tratteggiato e l'etichetta "Prossimo" (in un superset si muovono insieme).
+  Le serie completate si vedono anche a esercizio chiuso (trattini verdi) e, aperto, la serie fatta diventa verde con "Fatta".
+  Tipi di serie distinti: normale (neutra), drop set (ambra) e superset (colore dell'app, barra a destra); sotto l'intestazione c'e' la legenda.
+- Salvataggio evidente: l'indicatore e' anche dentro l'allenamento. Mostra "Salvo..." mentre scrivi e poi "Salvato sul telefono · 14:32"
+  (con l'account: "Salvato e sincronizzato"). Toccandolo spiega cosa sta succedendo; se il telefono rifiuta la scrittura diventa rosso
+  e dice cosa fare.
+- Messaggi d'errore umani: ogni errore spiega cosa e' successo e cosa fare. Se l'errore e' sconosciuto il codice tecnico compare solo
+  come dettaglio finale.
+- Riepilogo finale: in fondo a ogni allenamento il pulsante "Termina allenamento" (diventa "Allenamento completato!" a serie finite;
+  alla chiusura dell'ultima serie compare anche un avviso con "Riepilogo"). Il riepilogo mostra frase motivante, serie, esercizi,
+  volume, ripetizioni, serie migliorate (o carichi mantenuti), record, punti forti e dettaglio per esercizio.
+
 NOVITA 3.6 (per i superset serve aggiornare anche training-api/lib/sanitize.php sul server)
 - APK firmato sempre con la stessa chiave: ogni release si installa sopra la precedente senza disinstallare
   e senza perdere i dati. Vedi "FIRMA DELL'APK" qui sotto: va fatta UNA volta sola.
