@@ -375,7 +375,8 @@ test('scheda: esercizio in corso, prossimo e serie completate sempre evidenti', 
   assert.ok(t.doc.querySelector('#set_a_0.done'), 'la serie fatta deve avere la classe done');
   assert.equal(t.doc.querySelectorAll('#xp_a em.on').length, 1, 'un trattino pieno per serie completata, anche a esercizio chiuso');
   typeSet(t, 'a', 1, [8, 40]); typeSet(t, 'a', 2, [8, 40]);
-  await waitFor(() => t.doc.querySelector('#x_a.complete'));
+  await waitFor(() => t.doc.querySelectorAll('#xp_a em.on').length === 3);
+  assert.ok(!t.doc.querySelector('#x_a .ex-st'), 'non mostra un tick duplicato: i rettangolini indicano già le serie');
   assert.ok(t.doc.querySelector('#x_b.flow-start'), 'finito A, B diventa quello da fare ora');
   assert.ok(t.doc.querySelector('#x_c.flow-next'));
   assert.equal(t.doc.querySelectorAll('.ex.flow-cur, .ex.flow-start').length, 1);
@@ -391,7 +392,13 @@ test('scheda: superset, drop set e serie normali si distinguono', async () => {
   t.doc.querySelector('#x_b [data-a="ss"]').click();
   assert.ok(t.doc.querySelector('#x_a.ss') && t.doc.querySelector('#x_b.ss'), 'superset con classe propria');
   assert.ok(t.doc.querySelector('#set_c_0.has-drop'), 'la serie con drop set e\' marcata');
+  assert.ok(t.doc.querySelector('#set_c_0.open'), 'il drop set precedente si apre automaticamente');
+  assert.ok(!t.doc.querySelector('.ex-tags .tg.dr'), 'nessun badge drop set vicino al gruppo muscolare');
   assert.ok(!t.doc.querySelector('#set_c_1.has-drop'), 'la serie normale no');
+  assert.ok(!t.doc.querySelector('.ex-st'), 'nessun tick di completamento esercizio');
+  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="dupex"]'), 'copia accanto alla freccia');
+  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="max"]'), 'calcolatore accanto alla freccia');
+  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="editex"]'), 'modifica accanto alla freccia');
   assert.ok(t.doc.querySelector('.kinds'), 'legenda dei tre tipi');
   assert.match(t.doc.querySelector('.kinds').textContent, /Serie normale.*Drop set.*Superset/);
   t.close();
@@ -448,25 +455,35 @@ test('mantenimento: "Hai mantenuto i carichi" quando la forza non cambia', async
   t.close();
 });
 
-test('riepilogo finale: pulsante in fondo, completamento, statistiche e frase motivante', async () => {
+test('fine allenamento: chiusura semplice senza riepilogo', async () => {
   const t = await boot(plan4(), '#day/d1');
   await waitFor(() => t.doc.querySelector('#fin'));
   assert.ok(t.doc.querySelector('#fin.none'));
   t.doc.querySelector('#fin').click();
-  assert.ok(!t.doc.querySelector('.recap'), 'senza serie non si apre il riepilogo');
+  assert.match(t.doc.querySelector('#toast').textContent, /Registra almeno una serie/);
   ['a', 'b', 'c', 'd'].forEach(id => [0, 1, 2].forEach(i => typeSet(t, id, i, [10, 40])));
   await waitFor(() => t.doc.querySelector('#fin.all'));
   assert.match(t.doc.querySelector('#fin').textContent, /Allenamento completato/);
   t.doc.querySelector('#fin').click();
-  const r = await waitFor(() => t.doc.querySelector('.recap'));
-  assert.match(r.textContent, /12\/12/);
-  assert.match(r.textContent, /4\/4/);
-  assert.match(r.querySelector('.recap-hero h2').textContent, /record|incorniciare|completato/i);
-  assert.match(r.textContent, /Tutto salvato|Salvato sul telefono/);
-  assert.equal(r.querySelectorAll('.recap-hl').length >= 1, true);
-  assert.equal(r.querySelectorAll('.exr').length, 4);
-  t.doc.querySelector('[data-a="finhome"]').click();
-  assert.equal(t.win.location.hash, '#home');
+  await waitFor(() => t.win.location.hash === '#home');
+  assert.equal(t.doc.querySelector('.recap'), null, 'non viene mostrato alcun riepilogo');
+  assert.equal(t.doc.querySelector('.sheet'), null, 'non si apre una scheda di riepilogo');
+  assert.deepEqual(t.errors, []);
+  t.close();
+});
+
+test('Home: streak animata apre Progress direttamente sulla spiegazione della streak', async () => {
+  const state = baseState([{ id: 'd1', n: 'Petto', e: [ex('a', 'A', 'Petto')] }]);
+  const t = await boot(state, '#home');
+  const flame = t.doc.querySelector('.streak-home');
+  assert.ok(flame, 'la fiammella è visibile nella testata Home');
+  assert.match(flame.textContent, /🔥\s*0/);
+  assert.doesNotMatch(t.doc.querySelector('.home-stats').textContent, /Miglioramento|Serie registrate|Set logged/i);
+  assert.doesNotMatch(t.doc.querySelector('.now-meta').textContent, /serie registrate|sets logged/i);
+  assert.equal(t.doc.querySelector('.streak'), null, 'i dettagli della costanza non duplicano la fiammella in Home');
+  flame.click();
+  await waitFor(() => t.win.location.hash === '#progress');
+  assert.match(t.doc.getElementById('view').textContent, /stessa streak indicata dalla fiammella in Home/i);
   assert.deepEqual(t.errors, []);
   t.close();
 });
