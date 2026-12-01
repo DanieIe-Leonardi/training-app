@@ -44,10 +44,12 @@ body.kb .nav,body.kb .fab,body.kb .rest{display:none}
 body.kb .toast{bottom:20px}
 
 /* header */
-.top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;padding-top:42px}
+.top{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;padding-top:0}
+.top>div:first-child{flex:1 1 100%;min-width:0}
 .top p{margin-top:4px}
-.home-greeting{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.streak-home{position:absolute;top:0;right:0;left:auto;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:15px;font-weight:800;line-height:1.2;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 18%,transparent)}
+.home-greeting{display:flex;align-items:flex-start;gap:8px;flex-wrap:nowrap}
+.home-greeting h1{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.streak-home{position:relative;flex:none;margin-left:auto;z-index:2;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:15px;font-weight:800;line-height:1.2;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 18%,transparent)}
 .streak-home:active{transform:scale(.94)}
 .streak-flame{display:inline-block;font-size:20px;transform-origin:50% 80%;animation:streakFlame 4.2s ease-in-out infinite}
 .streak-home b{font-variant-numeric:tabular-nums}
@@ -717,21 +719,22 @@ button.row{width:100%;text-align:left;border-top:0;border-right:0;border-bottom:
 .xpips em.on{background:var(--good)}
 /* serie completata */
 .set::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:transparent}
-.set.has-drop::before{background:var(--warn)}
+.set.has-drop::before{background:var(--accent)}
 .set.done{background:color-mix(in srgb,var(--good-soft) 70%,var(--surface))}
-.set.done .set-t::before{content:attr(data-done);display:inline-flex;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--good);color:#fff;margin-right:6px}
+.set-ok{display:none;flex:none;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:3px 9px;border-radius:99px;background:var(--good);color:#fff}
+.set.done .set-ok{display:inline-flex}
 /* drop set = ambra, superset = colore dell'app, serie normale = neutra */
-.pill.dr,.ex-tags .tg.dr{background:var(--warn-soft);color:var(--warn)}
-.pv.dr{color:var(--warn)}.pv.dr b{background:var(--warn-soft)}
-.sec{background:var(--warn-soft)}
-.sec-h,.sec .last-l{color:var(--warn)}
+.pill.dr,.ex-tags .tg.dr{background:var(--accent-soft);color:var(--accent)}
+.pv.dr{color:var(--accent)}.pv.dr b{background:var(--accent-soft)}
+.sec{background:var(--accent-soft)}
+.sec-h,.sec .last-l{color:var(--accent)}
 .ex.ss{box-shadow:inset -4px 0 0 var(--accent),var(--shadow)}
 .ex.ss.flow-cur,.ex.ss.flow-start{box-shadow:inset -4px 0 0 var(--accent),0 0 0 2px var(--accent),var(--shadow)}
 .kinds{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-6px 2px 14px;font-size:12px;font-weight:700;color:var(--muted)}
 .kinds span{display:inline-flex;align-items:center;gap:6px}
 .kinds i{display:block;width:12px;height:12px;border-radius:4px}
 .kinds .kn{background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--line)}
-.kinds .kd{background:var(--warn)}
+.kinds .kd{background:var(--accent)}
 .kinds .ks{background:var(--accent)}
 
 /* pulsante "Termina allenamento" */
@@ -746,7 +749,4 @@ button.row{width:100%;text-align:left;border-top:0;border-right:0;border-bottom:
 .fin.all span{opacity:.85}
 
 /* 3.9.1: "Fatta" + "Drop set" su una riga propria, cosi' i pulsanti non li coprono */
-.set.done.has-drop .set-h{flex-wrap:wrap;row-gap:8px}
-.set.done.has-drop .sn{margin-right:auto}
-.set.done.has-drop .set-t{order:3;flex:1 0 100%;flex-wrap:wrap}
 .set-t{flex-wrap:wrap;row-gap:4px}
