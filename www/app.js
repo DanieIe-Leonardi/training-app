@@ -139,7 +139,7 @@ function exIcon(g){const c=col(g);return `<svg class="exi" viewBox="0 0 48 48" a
 function trackSet(e,i){
   const c=e.s[i].c,k=dkey();
   if(CTX.mode=='self'&&has(c))S.act[k]=Math.max(S.act[k]||0,S.days.reduce((a,d)=>a+nDone(d),0)||1);
-  refreshPR(e,{announce:true});finNudge(e);save();
+  refreshPR(e,{announce:true});save();
 }
 
 /* ---------- icone (SVG, nessuna emoji) ---------- */
@@ -389,11 +389,11 @@ function weightMini(){
   return `<div class="card wmini"><div class="wm-l"><span class="lbl" style="margin:0">${tr('Il tuo peso','Your weight')}</span><b>${txt}</b>${chip}</div><button class="btn-gold sm" data-a="wsheet">${ic('plus')}${wToday()?tr('Aggiorna','Update'):tr('Pesati oggi','Log today')}</button></div>`;
 }
 function viewHome(){
-  const M=isM(),o=cur(),av=avgp(o),la=lastAvg(),st=weekStats(),nx=nextDay(),hs=S.ui.hs;
+  const M=isM(),nx=nextDay(),hs=S.ui.hs;
   const left=lastSun()+6048e5-Date.now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
-  const nm=S.profile&&S.profile.name;
+  const nm=S.profile&&S.profile.name,si=streakInfo();
   const date=cap(new Date().toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
-  let h=`<header class="top"><div><h1>${greet()}${nm?', '+esc(nm):''}</h1><p>${date}</p></div>${savedChip()}</header>`;
+  let h=`<header class="top"><div><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1><button class="streak-home" data-a="streak" aria-label="${tr('Streak: ','Streak: ')}${si.cur} ${tr('settimane consecutive. Apri Progress.','weeks in a row. Open Progress.')}" title="${tr('Streak settimanale','Weekly streak')}"><span class="streak-flame" aria-hidden="true">🔥</span><b>${si.cur}</b></button></div><p>${date}</p></div>${savedChip()}</header>`;
   const mb=maintBanner();_mb=mb;
   if(mb)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Termina la settimana','End the week')}</b><span>${tr('Chiudi la settimana di Mantenimento: controlla carichi e costanza.','Close your Maintenance week: check loads and consistency.')}</span></div><button class="btn-ghost sm" data-a="maintclose">${tr('Chiudi settimana','Close week')}</button></div>`;
   if(CTX.mode=='self'&&META.coachNote)h+=`<div class="remind">${ic('users')}<div><b>${tr('Scheda aggiornata dal tuo coach','Plan updated by your coach')}</b><span>${tr('Controlla gli allenamenti: esercizi o serie potrebbero essere cambiati.','Check your workouts: exercises or sets may have changed.')}</span></div><button class="btn-ghost sm" data-a="coachok">Ok</button></div>`;
@@ -401,19 +401,15 @@ function viewHome(){
   if(dlh)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Riparti con uno scarico','Ease back in')}</b><span>${dlh}</span></div><button class="btn-ghost sm" data-a="dldismiss">${tr('Ok','Got it')}</button></div>`;
   if(nx){const d=nx.d,t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))];
     h+=`<section class="now" style="--c:${dayCol(d)}"><span class="now-state"><i></i>${nx.resume?tr('Riprendi da dove eri rimasto','Pick up where you left off'):tr('Prossimo allenamento','Next workout')}</span><h2>${esc(d.n)}</h2>
-    <div class="now-meta"><b>${d.e.length}</b> ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')} &nbsp;<b>${f}/${t}</b> ${tr('serie registrate','sets logged')}</div>
+    <div class="now-meta"><b>${d.e.length}</b> ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}</div>
     <button class="now-go" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${nx.resume?tr('Continua allenamento','Continue workout'):tr('Inizia allenamento','Start workout')}</button>
     <div class="now-foot"><div class="prog"><i style="transform:scaleX(${t?f/t:0})"></i></div><span>${t?Math.round(100*f/t):0}%</span></div></section>`;
   }else h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Non hai ancora nessun allenamento.<br>Creane uno e aggiungi i tuoi esercizi.','You have no workouts yet.<br>Create one and add your exercises.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Crea allenamento','Create workout')}</button></div>`;
   if(weekendNow()&&!mb)h+=weekCloseCard();
   if(hs.weight)h+=weightMini();
   if(hs.stats){
-    const meas=st.g+st.b,full=S.days.filter(d=>nSets(d)&&nDone(d)==nSets(d)).length;
-    h+=`<div class="stats">`+(M?`<div class="stat"><b>${full}<small>/${S.days.length}</small></b><span>${tr('Allenamenti completati','Workouts completed')}</span>${weekGain()!=null?deltaChip(weekGain(),'%'):''}</div>`:
-     `<div class="stat"><b>${pct(av)}</b><span>${tr('Miglioramento','Improvement')}${meas?` · ${tr('su','on')} ${meas} ${tr('serie','sets')}`:''}</span>${la!=null&&av!=null?deltaChip(av-la):''}</div>`)+
-     `<div class="stat"><b>${st.done}<small>/${st.tot}</small></b><span>${tr('Serie registrate','Sets logged')}</span></div>
-     <div class="stat"><b>${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small></b><span>${tr('Alla chiusura settimana','To week close')}</span></div></div>`}
-  if(hs.streak&&S.days.length)h+=streakCard();
+    h+=`<div class="stats home-stats"><div class="stat"><b>${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small></b><span>${tr('Alla chiusura settimana','To week close')}</span></div></div>`
+  }
   if(S.days.length&&hs.list){
     h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2></div><p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))],dp=dpct(d),rl=(M?tr('Progresso: serie completate','Progress: sets completed'):tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time'))+': '+(dp==null?'–':Math.round(dp)+'%');
       return `<div class="row" style="--c:${dayCol(d)}" data-go="day/${d.id}"><div class="row-main"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie','sets')}</span><div class="dots">${grs.map(g=>`<i style="--c:${col(g)}" title="${esc(g)}"></i>`).join('')}</div></div><div class="rg" role="img" aria-label="${rl}" title="${rl}">${ring(dp,dayCol(d))}<small>${tr('progresso','progress')}</small></div>${ic('chev','chev')}</div>`}).join('')+`</div>`;
@@ -445,17 +441,13 @@ const eqLabel=e=>{if(!e.eq)return '';if(e.eq=='bb'&&e.bw)return L()=='en'?`${e.b
 const hasBar=e=>!e.eq||e.eq=='bb';
 const barKg=e=>e.eq=='bb'&&e.bw?e.bw:null;
 const dropN=e=>e.s.filter(x=>hasDrop(x.p)||hasDrop(x.c)).length;
-const dropTag=e=>{const n=dropN(e);return n?`<span class="tg dr">${ic('drop')}Drop set${e.s.length>1?` · ${n}/${e.s.length}`:''}</span>`:''};
 const dropPill=x=>hasDrop(x.p)||hasDrop(x.c)?`<span class="pill dr">${ic('drop')}Drop set</span>`:'';
 function exTags(e,M,sm){
-  return `<div class="ex-tags">${ssTag(sm)}${exG(e).map(g=>`<span class="tg" style="--c:${col(g)}"><i></i>${esc(g)}</span>`).join('')}${e.eq?`<span class="tg eq">${ic(EQI[e.eq])}${esc(eqLabel(e))}</span>`:''}${M&&e.tr?`<span class="tg">${e.s.length}×${e.tr}</span>`:''}<span class="tg-wrap" id="dt_${e.id}">${dropTag(e)}</span></div>`;
+  return `<div class="ex-tags">${ssTag(sm)}${exG(e).map(g=>`<span class="tg" style="--c:${col(g)}"><i></i>${esc(g)}</span>`).join('')}${e.eq?`<span class="tg eq">${ic(EQI[e.eq])}${esc(eqLabel(e))}</span>`:''}${M&&e.tr?`<span class="tg">${e.s.length}×${e.tr}</span>`:''}</div>`;
 }
 /* esercizi a tendina: chiusi di default, quelli aperti a mano restano aperti tra un render e l'altro */
 const EXO=new Set();
 const exDone=e=>e.s.length>0&&e.s.every(x=>has(x.c));
-const exStatus=e=>{const n=e.s.filter(x=>has(x.c)).length,t=e.s.length,ok=n==t&&t>0;
-  return ok?`<span class="xtick on" role="img" aria-label="${tr('Esercizio completato','Exercise completed')}">${ic('check')}</span>`
-           :`<span class="xtick" role="img" aria-label="${n} ${tr('serie su','sets of')} ${t}"><span><b>${n}</b>/${t}</span></span>`};
 const exSum=e=>esc(exG(e).join(' · '))+(e.eq?' · '+esc(eqLabel(e)):'');
 const exNote=e=>e.note?`<div class="ex-note">${ic('note')}<div><small>${tr('Nota','Note')}</small><p>${esc(e.note)}</p></div></div>`:'';
 /* stato aperto/chiuso del drop set deciso a mano (si azzera quando cambia il drop della volta scorsa) */
@@ -517,58 +509,15 @@ function flowPaint(D){
 }
 const kindsLegend=()=>`<div class="kinds" role="group" aria-label="${tr('Legenda','Legend')}"><span><i class="kn"></i>${tr('Serie normale','Normal set')}</span><span><i class="kd"></i>Drop set</span><span><i class="ks"></i>Superset</span></div>`;
 
-/* ---------- fine allenamento: pulsante in fondo + riepilogo ---------- */
+/* ---------- fine allenamento: chiusura semplice, senza riepilogo ---------- */
 const finState=D=>{const t=nSets(D),f=nDone(D);return f==0?'none':(t>0&&f>=t)?'all':'part'};
 function finInner(D){
   const k=finState(D),t=nSets(D),f=nDone(D);
-  return k=='all'?`${ic('trophy')}<div><b>${tr('Allenamento completato!','Workout complete!')}</b><span>${tr('Tocca per vedere il tuo riepilogo','Tap to see your summary')}</span></div>`
-   :`${ic('flag')}<div><b>${tr('Termina allenamento','Finish workout')}</b><span>${k=='none'?tr('Registra almeno una serie per vedere il riepilogo','Log at least one set to see the summary'):tr(`${f} serie su ${t}: puoi chiudere anche adesso`,`${f} of ${t} sets: you can finish now`)}</span></div>`;
+  return k=='all'?`${ic('trophy')}<div><b>${tr('Allenamento completato!','Workout complete!')}</b><span>${tr('Tutte le serie sono state registrate.','All sets have been logged.')}</span></div>`
+   :`${ic('flag')}<div><b>${tr('Termina allenamento','Finish workout')}</b><span>${k=='none'?tr('Registra almeno una serie prima di terminare.','Log at least one set before finishing.'):tr(`${f} serie su ${t}: puoi chiudere anche adesso`,`${f} of ${t} sets: you can finish now`)}</span></div>`;
 }
 const finHtml=D=>CTX.mode=='self'&&D.e.length?`<button class="fin ${finState(D)}" id="fin" data-a="finish" data-d="${D.id}">${finInner(D)}${ic('chev','chev')}</button>`:'';
 function finPaint(D){const b=$('fin');if(!b)return;b.className='fin '+finState(D);b.innerHTML=finInner(D)+ic('chev','chev')}
-const FIN_SEEN=new Set();
-function finNudge(e){
-  if(CTX.mode!='self')return;const x=findE(e.id),D=x&&x.d;if(!D)return;const k=D.id+'|'+S.roll;
-  if(!(nSets(D)&&nDone(D)>=nSets(D))){FIN_SEEN.delete(k);return}
-  if(FIN_SEEN.has(k))return;FIN_SEEN.add(k);hap([1]);
-  toast(tr('Allenamento completato! Vuoi vedere il riepilogo?','Workout complete! Want to see your summary?'),tr('Riepilogo','Summary'),()=>finishSheet(D));
-}
-function dayRecap(D){
-  let sets=0,done=0,reps=0,vol=0,imp=0,cmp=0,exOk=0,best=null;const recs=[];
-  D.e.forEach(e=>{if(exDone(e))exOk++;let rec=false;
-    e.s.forEach(x=>{sets++;if(!has(x.c))return;done++;const c=x.c;
-      reps+=(c[0]||0)+(c[3]||0);vol+=(c[0]||0)*(c[1]||0)+(c[3]||0)*(c[4]||0);
-      const k=chk(x);if(k!=null){cmp++;if(k)imp++}
-      if(prNow(e,c))rec=true});
-    if(rec)recs.push(e);
-    const v=exDelta(e);if(v!=null&&v>0&&(!best||v>best.v))best={e,v}});
-  return{sets,done,reps,vol,imp,cmp,exOk,best,recs};
-}
-function finishSheet(D){
-  const M=isM(),R=dayRecap(D),all=R.sets>0&&R.done>=R.sets,pc=R.sets?Math.round(100*R.done/R.sets):0,U=uL();
-  const names=R.recs.map(e=>esc(e.n)).join(', ');
-  let head,sub;
-  if(R.recs.length){head=tr('Nuovo record personale!','New personal record!');sub=tr(`Hai battuto il tuo massimale stimato in: ${names}.`,`You beat your estimated max in: ${names}.`)}
-  else if(M&&all&&R.cmp&&R.imp==R.cmp){head=tr('Costanza premiata','Consistency rewarded');sub=tr('Hai completato tutta la scheda e mantenuto i carichi: è così che si costruiscono i risultati.','You completed the whole plan and kept your loads: that is how results are built.')}
-  else if(!M&&R.cmp>=3&&R.imp/R.cmp>=.6){head=tr('Allenamento da incorniciare','A session to frame');sub=tr(`Hai migliorato ${R.imp} serie su ${R.cmp} rispetto alla volta scorsa.`,`You improved ${R.imp} of ${R.cmp} sets compared with last time.`)}
-  else if(all){head=tr('Allenamento completato','Workout complete');sub=tr('Tutte le serie sono nel registro: il lavoro più difficile è fatto.','Every set is logged: the hard part is done.')}
-  else{head=tr('Buon lavoro','Nice work');sub=tr(`Hai registrato ${R.done} serie su ${R.sets}. Anche un allenamento parziale conta.`,`You logged ${R.done} of ${R.sets} sets. Even a partial session counts.`)}
-  const hl=[];
-  R.recs.forEach(e=>hl.push(['trophy',tr(`Record su ${esc(e.n)}: massimale stimato ${prTxt(S.pr[e.id].e)} ${U}`,`Record on ${esc(e.n)}: estimated max ${prTxt(S.pr[e.id].e)} ${U}`)]));
-  if(R.best)hl.push(['up',tr(`Miglior progresso: ${esc(R.best.e.n)} (+${Math.round(R.best.v)}%)`,`Best progress: ${esc(R.best.e.n)} (+${Math.round(R.best.v)}%)`)]);
-  if(R.cmp)hl.push(['check',M?tr(`Carichi mantenuti in ${R.imp} serie su ${R.cmp}`,`Loads kept in ${R.imp} of ${R.cmp} sets`):tr(`${R.imp} serie migliori della volta scorsa (su ${R.cmp} confrontabili)`,`${R.imp} sets better than last time (of ${R.cmp} comparable)`)]);
-  const si=streakInfo();if(si.cur>=2)hl.push(['flag',tr(`${si.cur} settimane consecutive`,`${si.cur} weeks in a row`)]);
-  const left=S.days.filter(d=>d!==D&&nSets(d)&&nDone(d)<nSets(d)).length;
-  if(S.days.length>1)hl.push(['flag',left==0?tr('Hai completato tutti gli allenamenti della settimana','You have completed every workout this week'):left==1?tr('Ti resta 1 allenamento questa settimana','1 workout left this week'):tr(`Ti restano ${left} allenamenti questa settimana`,`${left} workouts left this week`)]);
-  if(!hl.length)hl.push(['check',tr('Ogni allenamento registrato arricchisce il tuo storico.','Every logged workout builds your history.')]);
-  const vol=Math.round(toU(R.vol)).toLocaleString(loc()),tile=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
-  const body=`<div class="recap"><section class="now recap-hero"><span class="now-state"><i></i>${esc(D.n)}</span><h2>${head}</h2><div class="now-meta">${sub}</div><div class="now-foot"><div class="prog"><i style="transform:scaleX(${pc/100})"></i></div><span>${pc}%</span></div></section>
-   <div class="stats">${tile(`${R.done}<small>/${R.sets}</small>`,tr('Serie','Sets'))}${tile(`${R.exOk}<small>/${D.e.length}</small>`,tr('Esercizi completati','Exercises done'))}${tile(`${vol}<small> ${U}</small>`,tr('Volume','Volume'))}${tile(R.reps,tr('Ripetizioni','Reps'))}${tile(R.imp,M?tr('Carichi mantenuti','Loads kept'):tr('Serie migliorate','Improved sets'))}${tile(R.recs.length,tr('Record','Records'))}</div>
-   <div class="card" style="padding:6px 16px;margin-top:10px">${hl.map(x=>`<div class="recap-hl"><span class="recap-ic">${ic(x[0])}</span><p>${x[1]}</p></div>`).join('')}</div>
-   <div class="card" style="padding:6px 16px"><div class="exr-list">${D.e.map(e=>{const n=e.s.filter(x=>has(x.c)).length,t=e.s.length,ok=n==t&&t>0;return `<div class="exr"><span class="recap-ic ${ok?'ok':''}">${ic(ok?'check':'minus')}</span><div class="t"><b>${esc(e.n)}</b><span>${n}/${t} ${tr('serie','sets')} · ${esc(exG(e).join(', '))}</span></div>${xdelta(e)}</div>`}).join('')}</div></div>
-   <div class="recap-saved"><div class="saved ${savedKind()}">${syncChipHtml()}</div></div></div>`;
-  sheet(tr('Riepilogo allenamento','Workout summary'),body,`<button class="btn-ghost" data-a="closesheet">${tr('Torna alla scheda','Back to workout')}</button><span class="grow"></span><button class="btn-gold" data-a="finhome">${tr('Fatto','Done')}</button>`);
-}
 /* tocco sull'indicatore di salvataggio: spiega cosa e' successo e cosa fare */
 function savedSheet(){
   let ttl,txt,act='';
@@ -586,15 +535,15 @@ function viewDay(id){
   let h=`<header class="page-head"><div class="hd"><button class="ico" data-a="back" aria-label="${tr('Indietro','Back')}">${ic('back')}</button><div style="min-width:0"><h1>${esc(D.n)}</h1><p id="day-sub">${D.e.length} ${pl(D.e.length,'esercizio','esercizi','exercise','exercises')}</p></div></div><button class="ico" data-a="editday" data-d="${D.id}" aria-label="${tr('Modifica allenamento','Edit workout')}">${ic('more')}</button></header>
   <div class="daybar"><div class="prog"><i id="day-prog" style="transform:scaleX(${t?f/t:0})"></i></div><b id="day-cnt">${f}/${t} ${tr('serie','sets')}</b></div>
   ${CTX.mode=='self'?`<div class="savedrow">${savedChip()}</div>`:''}
-  <p class="hint">${ic('timer')}${M?tr('Tocca un esercizio per aprirlo. Tocca il cerchio per segnare una serie come fatta (a serie finite compare la spunta dell\'esercizio). Per cambiare rep, peso o spot usa la matita.','Tap an exercise to open it. Tap the circle to mark a set as done (the exercise tick appears when all sets are done). Use the pencil to change reps, weight or spot.'):tr('Tocca un esercizio per aprirlo o chiuderlo: il segno di spunta compare quando tutte le serie sono registrate. Sopra ai campi trovi i valori della scorsa volta, drop set compreso.','Tap an exercise to open or close it: the tick appears when all sets are logged. Above the fields you see last time\'s values, drop set included.')}${tr(' Tieni premuto un esercizio e trascinalo per cambiare l\'ordine.',' Press and hold an exercise and drag it to change the order.')}</p>${kindsLegend()}`;
+  <p class="hint">${ic('timer')}${tr('Tocca un esercizio per aprirlo o chiuderlo. I rettangolini sotto il nome indicano quante serie hai registrato; per cambiare rep, peso o spot usa la matita.','Tap an exercise to open or close it. The small bars under its name show how many sets you have logged; use the pencil to change reps, weight or spot.')}${tr(' Tieni premuto un esercizio e trascinalo per cambiare l\'ordine.',' Press and hold an exercise and drag it to change the order.')}</p>${kindsLegend()}`;
   if(!D.e.length)h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Questo allenamento è vuoto.<br>Aggiungi il primo esercizio.','This workout is empty.<br>Add your first exercise.')}</p><button class="btn-gold" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button></div>`;
   const SM=ssMap(D),FL=flowOf(D);
   h+=D.e.map((e,ei)=>{const open=EXO.has(e.id),sm=SM[e.id],lk=ssLinked(D,ei);
-   return `<div class="ex ${open?'open':''} ${exDone(e)?'complete':''} ${sm?'ss ss-'+sm.p:''} ${FL[e.id]?'flow-'+FL[e.id]:''}" role="group" aria-label="${esc(e.n)}, ${esc(exG(e).join(', '))}" style="--c:${col(exG(e)[0])}" id="x_${e.id}">
+   return `<div class="ex ${open?'open':''} ${sm?'ss ss-'+sm.p:''} ${FL[e.id]?'flow-'+FL[e.id]:''}" role="group" aria-label="${esc(e.n)}, ${esc(exG(e).join(', '))}" style="--c:${col(exG(e)[0])}" id="x_${e.id}">
     <div class="ex-h"><button class="ex-tg" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-controls="xb_${e.id}"><span class="ex-t"><span class="flow-wrap" id="xf_${e.id}">${flowTag(FL[e.id])}</span><b>${esc(e.n)}</b><span class="ex-sum">${ssTag(sm)}${exSum(e)}</span><span class="xpips" id="xp_${e.id}" aria-hidden="true">${pipsIn(e)}</span>${exTags(e,M,sm)}</span></button>
-     <span class="ex-st" data-a="extog" data-e="${e.id}" id="xs_${e.id}">${exStatus(e)}</span><button class="ex-chev" data-a="extog" data-e="${e.id}" tabindex="-1" aria-hidden="true">${ic('chev')}</button></div>
+     <div class="ex-head-actions"><button class="ico" data-a="dupex" data-e="${e.id}" aria-label="${tr('Copia esercizio','Copy exercise')}" title="${tr('Copia esercizio','Copy exercise')}">${ic('copy')}</button>${hasBar(e)?`<button class="ico" data-a="plates" data-e="${e.id}" aria-label="${tr('Calcolatore dischi','Plate calculator')}" title="${tr('Calcolatore dischi','Plate calculator')}">${ic('plates')}</button>`:''}<button class="ico" data-a="max" data-e="${e.id}" aria-label="${tr('Calcolatore massimale','Max calculator')}" title="${tr('Calcolatore massimale','Max calculator')}">${ic('calc')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}" title="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button><button class="ex-chev" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-label="${tr('Apri o chiudi esercizio','Expand or collapse exercise')}">${ic('chev')}</button></div></div>
     <div class="ex-body" id="xb_${e.id}"><div class="ex-in">
-     <div class="ex-tools"><span class="xd-wrap" id="xd_${e.id}">${xdelta(e)}</span><span class="grow"></span>${ei>0?`<button class="ico ${lk?'acc':''}" data-a="ss" data-e="${e.id}" aria-pressed="${lk}" aria-label="${lk?tr('Rimuovi dal superset','Remove from superset'):tr('Superset con l\'esercizio sopra','Superset with the exercise above')}">${ic('link')}</button>`:''}<button class="ico" data-a="dupex" data-e="${e.id}" aria-label="${tr('Copia esercizio','Copy exercise')}">${ic('copy')}</button>${hasBar(e)?`<button class="ico" data-a="plates" data-e="${e.id}" aria-label="${tr('Calcolatore dischi','Plate calculator')}">${ic('plates')}</button>`:''}<button class="ico" data-a="max" data-e="${e.id}" aria-label="${tr('Calcolatore massimale','Max calculator')}">${ic('calc')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></div>
+     <div class="ex-tools"><span class="xd-wrap" id="xd_${e.id}">${xdelta(e)}</span>${ei>0?`<button class="ico ${lk?'acc':''}" data-a="ss" data-e="${e.id}" aria-pressed="${lk}" aria-label="${lk?tr('Rimuovi dal superset','Remove from superset'):tr('Superset con l\'esercizio sopra','Superset with the exercise above')}">${ic('link')}</button>`:''}</div>
      ${exNote(e)}
      ${e.s.map((s,i)=>setHtml(e,s,i)).join('')}
      <div class="ex-f">${M?'':`<button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button>`}<span class="grow"></span><button class="btn-ghost sm" data-a="extog" data-e="${e.id}">${ic('chev','up90')}${tr('Chiudi','Collapse')}</button></div>
@@ -699,7 +648,7 @@ function viewSettingsBase(){
    <div class="opt-row"><span>${tr('Dimensione testo','Text size')}</span>${sg('fs',[[.92,'S'],[1,'M']],S.ui.fs)}</div>
    <div class="opt-row"><span>${tr('Densità','Density')}</span>${sg('dens',[['compact',tr('Compatta','Compact')],['normal',tr('Normale','Normal')],['comfy',tr('Comoda','Comfy')]],S.ui.dens)}</div>
    <div class="opt-row"><span>${tr('Unità dei carichi','Load units')}</span>${sg('unit',[['kg','kg'],['lb','lb']],S.ui.unit)}</div></div>
-  <div class="card"><h4>${tr('Cosa vedere in Home','What to show on Home')}</h4><p class="desc">${tr('Tocca per mostrare o nascondere le sezioni.','Tap to show or hide sections.')}</p><div class="chips">${tg('weight',tr('Peso','Weight'))}${tg('stats',tr('Statistiche','Stats'))}${tg('list',tr('Lista allenamenti','Workout list'))}${tg('streak',tr('Costanza','Consistency'))}${M?tg('banner',tr('Promemoria settimana','Week reminder')):tg('top',tr('Migliori progressi','Best progress'))}</div></div>
+  <div class="card"><h4>${tr('Cosa vedere in Home','What to show on Home')}</h4><p class="desc">${tr('Tocca per mostrare o nascondere le sezioni.','Tap to show or hide sections.')}</p><div class="chips">${tg('weight',tr('Peso','Weight'))}${tg('stats',tr('Chiusura settimana','Week countdown'))}${tg('list',tr('Lista allenamenti','Workout list'))}${M?tg('banner',tr('Promemoria settimana','Week reminder')):tg('top',tr('Migliori progressi','Best progress'))}</div></div>
   <div class="card"><h4>${tr('Recupero tra le serie','Rest between sets')}</h4><p class="desc">${tr('Su ogni serie tocca il cronometro e scegli il tempo (30s, 1m, 1m 30s, 2m, 3m, 4m, 5m o quello che vuoi). Se non lo usi, il recupero vale 2:00. Se lo fermi prima, conta il tempo trascorso. Le formule di miglioramento tengono conto del recupero.','On each set tap the stopwatch and pick a time (30s, 1m, 1m 30s, 2m, 3m, 4m, 5m or custom). If you do not use it, rest counts as 2:00. If you stop it early, elapsed time counts. Improvement formulas take rest into account.')}</p></div>
   <div class="card"><h4>${tr('Durante l\'allenamento','During workouts')}</h4><div class="chips">${tu('keep',tr('Schermo sempre acceso','Keep screen on'))}${tu('haptic',tr('Vibrazione tattile','Haptic feedback'))}${tu('restAlert',tr('Notifica di recupero','Rest notification'))}</div></div>
   <div class="card"><h4>${tr('Dischi e bilanciere','Plates and bar')}</h4><p class="desc">${tr('Li usano i calcolatori dentro ogni esercizio (icone bilanciere e calcolatrice).','Used by the calculators inside each exercise (barbell and calculator icons).')}</p>
@@ -834,11 +783,6 @@ function restTick(){
 }
 
 /* ---------- costanza, record, calcolatore ---------- */
-function streakCard(){
-  const si=streakInfo(),p=Math.round(curPct());
-  return `<div class="card streak"><div class="st-top"><div><h4>${tr('Costanza','Consistency')}</h4><p class="desc" style="margin:0">${tr(`Una settimana conta se completi almeno l'${STREAK_PCT}% della tua scheda. Non serve allenarsi ogni giorno.`,`A week counts if you complete at least ${STREAK_PCT}% of your plan. You do not need to train every day.`)}</p></div>${ring(p,p>=STREAK_PCT?'var(--good)':'var(--accent)')}</div>
-  <div class="stats" style="margin:12px 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record','Best')}</span></div><div class="stat"><b>${p}<small>%</small></b><span>${si.curOk?tr('Settimana valida','Week counts'):tr('Questa settimana','This week')}</span></div></div>${weekHeat(16)}${streakWhy()}</div>`;
-}
 function recRow(x){
   const p=x.p,hs=p.h.slice(-12),mx=Math.max(...hs.map(q=>q.e),1);
   const bars=hs.map((q,i)=>{const hg=Math.max(4,Math.round(38*q.e/mx));return `<rect x="${i*13}" y="${40-hg}" width="9" height="${hg}" rx="3" fill="${col(x.e.g)}" opacity="${i==hs.length-1?1:.45}"><title>${fmtD(q.d)}: ${Math.round(toU(q.e))} ${uL()}</title></rect>`}).join('');
@@ -849,7 +793,8 @@ function recRow(x){
 function recordsHtml(){
   const rows=S.days.flatMap(d=>d.e.map(e=>({e,d,p:S.pr[e.id]}))).filter(x=>x.p);
   const si=streakInfo();
-  let h=`<div class="card"><h4>${tr('Calendario costanza','Consistency calendar')}</h4><p class="desc">${tr('Le ultime 52 settimane: ogni quadratino è una settimana, la più recente in basso a destra.','The last 52 weeks: each square is a week, the most recent at the bottom right.')}</p>${weekHeat(52,13)}
+  let h=`<div class="card streak-explain"><div class="streak-explain-top"><span class="streak-explain-flame" aria-hidden="true">🔥</span><div><b>${si.cur} ${tr('settimane consecutive','weeks in a row')}</b><p>${tr('È la stessa streak indicata dalla fiammella in Home. Una settimana conta quando completi almeno l\'80% della scheda.','This is the same streak shown by the flame on Home. A week counts when you complete at least 80% of your plan.')}</p></div></div></div>
+  <div class="card"><h4>${tr('Calendario costanza','Consistency calendar')}</h4><p class="desc">${tr('Le ultime 52 settimane: ogni quadratino è una settimana, la più recente in basso a destra.','The last 52 weeks: each square is a week, the most recent at the bottom right.')}</p>${weekHeat(52,13)}
   <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record di fila','Best streak')}</span></div><div class="stat"><b>${si.valid}</b><span>${tr('Settimane valide','Valid weeks')}</span></div></div>${streakWhy()}</div>
   <div class="bar"><h2>${tr('I miei record','My records')}</h2></div>`;
   if(!rows.length)return h+`<div class="empty"><div class="ico acc">${ic('trophy')}</div><p>${tr('Registra rep e peso: quando superi il tuo massimale teorico compare il badge record.','Log reps and weight: when you beat your estimated max the record badge appears.')}</p></div>`;
@@ -1571,7 +1516,7 @@ const num=v=>{v=String(v).trim().replace(',','.');if(v==='')return null;const n=
 const findE=id=>{if(!emap){emap=new Map();S.days.forEach(d=>d.e.forEach(e=>emap.set(e.id,{e,d})))}return emap.get(id)||{}};
 function setBadge(e,i){const s=e.s[i],b=$('bd_'+e.id+'_'+i);if(!b)return;const sx=$('set_'+e.id+'_'+i);if(sx)sx.classList.toggle('done',has(s.c));const k=chk(s),c='bd '+bdCls(k);if(b.className.replace(' pop','')!=c){b.className=c+' pop';b.innerHTML=badge(k);if(k)hap(25);setTimeout(()=>b.classList.remove('pop'),300)}}
 let progT=null;
-function refreshDay(d,e){const t=nSets(d),f=nDone(d);clearTimeout(progT);progT=setTimeout(()=>{const p=$('day-prog'),c=$('day-cnt');if(p)p.style.transform='scaleX('+(t?f/t:0)+')';if(c)c.textContent=f+'/'+t+' '+tr('serie','sets')},120);if(e){const x=$('xd_'+e.id);if(x)x.innerHTML=xdelta(e);const st=$('xs_'+e.id);if(st)st.innerHTML=exStatus(e);const xe=$('x_'+e.id);if(xe)xe.classList.toggle('complete',exDone(e))}flowPaint(d);finPaint(d)}
+function refreshDay(d,e){const t=nSets(d),f=nDone(d);clearTimeout(progT);progT=setTimeout(()=>{const p=$('day-prog'),c=$('day-cnt');if(p)p.style.transform='scaleX('+(t?f/t:0)+')';if(c)c.textContent=f+'/'+t+' '+tr('serie','sets')},120);if(e){const x=$('xd_'+e.id);if(x)x.innerHTML=xdelta(e)}flowPaint(d);finPaint(d)}
 document.addEventListener('input',ev=>{const t=ev.target;
   if(t.dataset.au){AU[t.dataset.au]=t.type=='checkbox'?t.checked:t.value;return}
   if(t.dataset.calc){calcRender();return}
@@ -1579,7 +1524,7 @@ document.addEventListener('input',ev=>{const t=ev.target;
   if(t.dataset.rp){document.querySelectorAll('.presets .chip').forEach(c=>c.classList.remove('on'));return}
   if(t.dataset.ac){acInput();return}
   if(t.dataset.cp){if(t.dataset.cp=='hex'){const x=normHex(t.value);if(x)cpApply(x,'in')}else{const h=+$('cp-h').value,l=+$('cp-l').value,sa=Math.max(CP.s,60);CP.h=h;CP.l=l;CP.s=sa;cpApply(hsl2hex(h,sa,l),'sl')}return}
-  if(t.dataset.i==null||!t.closest('#view'))return;const{e,d}=findE(t.dataset.e);if(!e)return;const i=+t.dataset.s;const j=+t.dataset.i,v=num(t.value);e.s[i].c[j]=(j==1||j==4)?fromU(v):v;setBadge(e,i);if(j>=3&&j<=5){const dt=$('dt_'+e.id);if(dt)dt.innerHTML=dropTag(e);const dp=$('dp_'+e.id+'_'+i);if(dp)dp.innerHTML=dropPill(e.s[i]);const sy=$('set_'+e.id+'_'+i);if(sy)sy.classList.toggle('has-drop',hasDrop(e.s[i].p)||hasDrop(e.s[i].c))}refreshDay(d,e);refreshPR(e,{deferNew:true});save()});
+  if(t.dataset.i==null||!t.closest('#view'))return;const{e,d}=findE(t.dataset.e);if(!e)return;const i=+t.dataset.s;const j=+t.dataset.i,v=num(t.value);e.s[i].c[j]=(j==1||j==4)?fromU(v):v;setBadge(e,i);if(j>=3&&j<=5){const dp=$('dp_'+e.id+'_'+i);if(dp)dp.innerHTML=dropPill(e.s[i]);const sy=$('set_'+e.id+'_'+i);if(sy)sy.classList.toggle('has-drop',hasDrop(e.s[i].p)||hasDrop(e.s[i].c))}refreshDay(d,e);refreshPR(e,{deferNew:true});save()});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.au){AU[t.dataset.au]=t.type=='checkbox'?t.checked:t.value;return}if(t.dataset.i==null||!t.closest('#view'))return;const{e}=findE(t.dataset.e);if(!e)return;trackSet(e,+t.dataset.s)});
 const hasKbd=()=>!!(window.__cap&&window.__cap.Keyboard);
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.matches('input:not([type=checkbox]):not([type=radio]):not([enterkeyhint])'))t.setAttribute('enterkeyhint','done');if(t.matches('input,textarea')&&!hasKbd())document.body.classList.add('kb');if(t.matches('.fld input'))setTimeout(()=>{try{t.select()}catch(e){}},0)});
@@ -1841,8 +1786,9 @@ document.addEventListener('click',ev=>{
    case 'ob_back':if(OB.step>0){OB.step--;renderOnb()}break;
    case 'back':if(history.length>1)history.back();else goTab('workouts');break;
    case 'closesheet':closeSheet();break;
-   case 'finish':{const D=S.days.find(d=>d.id==t.dataset.d);if(!D)break;if(!nDone(D)){toast(tr('Registra almeno una serie: poi potrai vedere il riepilogo.','Log at least one set: then you can see the summary.'));break}S.last=D.id;flush();finishSheet(D);break}
-   case 'finhome':closeSheet();goTab('home');break;
+   case 'finish':{const D=S.days.find(d=>d.id==t.dataset.d);if(!D)break;if(!nDone(D)){toast(tr('Registra almeno una serie prima di terminare.','Log at least one set before finishing.'));break}S.last=D.id;flush();goTab('home');break}
+
+   case 'streak':V.pm='records';goTab('progress');break;
    case 'savedinfo':savedSheet();break;
    case 'saveretry':{closeSheet();flush();toast(SV.st=='saved'?tr('Salvato','Saved'):tr('Ancora niente da fare: libera memoria e riprova.','Still no luck: free up storage and try again.'));break}
    case 'syncretry':{closeSheet();if(acctOn()){SYNC.state='pending';paintSaved();doSync()}break}
@@ -1869,7 +1815,7 @@ document.addEventListener('click',ev=>{
    case 'delex':{closeSheet();const u=undoSnap(tr('Esercizio eliminato','Exercise deleted'));ED.e=ED.e.filter(x=>x!=E);flush();u();render();break}
    case 'adds':{const l=E.s.at(-1);E.s.push({p:l?l.p.slice():b7(),c:b7()});flush();render();break}
    case 'rms':if(E.s.length>1){const l=E.s.at(-1);const hadData=l.c.some(x=>x!=null);const u=undoSnap(tr('Serie rimossa','Set removed'));E.s.pop();flush();render();if(hadData)u()}break;
-   case 'extog':{const xe=t.closest('.ex');if(!xe)break;const on=!xe.classList.contains('open');xe.classList.toggle('open',on);on?EXO.add(xe.id.slice(2)):EXO.delete(xe.id.slice(2));const tg=xe.querySelector('.ex-tg');if(tg)tg.setAttribute('aria-expanded',on);if(!on&&t.closest('.ex-body'))xe.scrollIntoView({block:'nearest',behavior:'smooth'});break}
+   case 'extog':{const xe=t.closest('.ex');if(!xe)break;const on=!xe.classList.contains('open');xe.classList.toggle('open',on);on?EXO.add(xe.id.slice(2)):EXO.delete(xe.id.slice(2));const tg=xe.querySelector('.ex-tg'),ch=xe.querySelector('.ex-chev');if(tg)tg.setAttribute('aria-expanded',on);if(ch)ch.setAttribute('aria-expanded',on);if(!on&&t.closest('.ex-body'))xe.scrollIntoView({block:'nearest',behavior:'smooth'});break}
    case 'drop':{const st=t.closest('.set'),on=!st.classList.contains('open');st.classList.toggle('open',on);if(st.dataset.k)DROPM.set(st.dataset.k,on);t.setAttribute('aria-expanded',on);break}
    case 'same':{const s=E.s[+t.dataset.s];if(!has(s.p)){toast(tr('Non c\'è una volta scorsa da ripetere: scrivi tu rep e peso.','There is no last time to repeat: enter reps and weight yourself.'));break}s.c=s.p.slice();s.c[6]=null;trackSet(E,+t.dataset.s);flush();render();break}
    case 'editset':setSheet(t.dataset.e,+t.dataset.s);break;
