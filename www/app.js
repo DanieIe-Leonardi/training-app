@@ -393,26 +393,26 @@ function viewHome(){
   const left=lastSun()+6048e5-Date.now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
   const nm=S.profile&&S.profile.name,si=streakInfo();
   const date=cap(new Date().toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
-  let h=`<header class="top"><div><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1><button class="streak-home" data-a="streak" aria-label="${tr('Streak: ','Streak: ')}${si.cur} ${tr('settimane consecutive. Apri Progress.','weeks in a row. Open Progress.')}" title="${tr('Streak settimanale','Weekly streak')}"><span class="streak-flame" aria-hidden="true">🔥</span><b>${si.cur}</b></button></div><p>${date}</p></div>${savedChip()}</header>`;
+  let h=`<header class="top"><div><p class="eyebrow">${date}</p><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1><button class="streak-home" data-a="streak" aria-label="${tr('Streak: ','Streak: ')}${si.cur} ${tr('settimane consecutive. Apri Progress.','weeks in a row. Open Progress.')}" title="${tr('Streak settimanale','Weekly streak')}"><span class="streak-flame" aria-hidden="true">🔥</span><b>${si.cur}</b></button></div></div>${savedChip()}</header>`;
   const mb=maintBanner();_mb=mb;
   if(mb)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Termina la settimana','End the week')}</b><span>${tr('Chiudi la settimana di Mantenimento: controlla carichi e costanza.','Close your Maintenance week: check loads and consistency.')}</span></div><button class="btn-ghost sm" data-a="maintclose">${tr('Chiudi settimana','Close week')}</button></div>`;
   if(CTX.mode=='self'&&META.coachNote)h+=`<div class="remind">${ic('users')}<div><b>${tr('Scheda aggiornata dal tuo coach','Plan updated by your coach')}</b><span>${tr('Controlla gli allenamenti: esercizi o serie potrebbero essere cambiati.','Check your workouts: exercises or sets may have changed.')}</span></div><button class="btn-ghost sm" data-a="coachok">Ok</button></div>`;
   const dlh=deloadHint();
   if(dlh)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Riparti con uno scarico','Ease back in')}</b><span>${dlh}</span></div><button class="btn-ghost sm" data-a="dldismiss">${tr('Ok','Got it')}</button></div>`;
   if(nx){const d=nx.d,t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))];
-    h+=`<section class="now" style="--c:${dayCol(d)}"><span class="now-state"><i></i>${nx.resume?tr('Riprendi da dove eri rimasto','Pick up where you left off'):tr('Prossimo allenamento','Next workout')}</span><h2>${esc(d.n)}</h2>
-    <div class="now-meta"><b>${d.e.length}</b> ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}</div>
+    h+=`<section class="now" style="--c:${dayCol(d)}"><div class="now-top"><span class="now-state"><i></i>${nx.resume?tr('Riprendi da dove eri rimasto','Pick up where you left off'):tr('Prossimo allenamento','Next workout')}</span><span class="now-pct">${t?Math.round(100*f/t):0}%</span></div><h2>${esc(d.n)}</h2>
+    <div class="now-meta"><b>${d.e.length}</b> ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}<span class="sep"></span><b>${f}/${t}</b> ${tr('serie','sets')}</div>
+    ${d.e.length?`<ul class="now-list">${d.e.slice(0,3).map(e=>`<li><i style="--c:${col(e.g)}"></i><em>${esc(e.n)}</em><span>${exInfo(e)}</span></li>`).join('')}${d.e.length>3?`<li class="more">+${d.e.length-3} ${tr('altri','more')}</li>`:''}</ul>`:''}
     <button class="now-go" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${nx.resume?tr('Continua allenamento','Continue workout'):tr('Inizia allenamento','Start workout')}</button>
     <div class="now-foot"><div class="prog"><i style="transform:scaleX(${t?f/t:0})"></i></div><span>${t?Math.round(100*f/t):0}%</span></div></section>`;
   }else h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Non hai ancora nessun allenamento.<br>Creane uno e aggiungi i tuoi esercizi.','You have no workouts yet.<br>Create one and add your exercises.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Crea allenamento','Create workout')}</button></div>`;
   if(weekendNow()&&!mb)h+=weekCloseCard();
-  if(hs.weight)h+=weightMini();
-  if(hs.stats){
-    h+=`<div class="stats home-stats"><div class="stat"><b>${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small></b><span>${tr('Alla chiusura settimana','To week close')}</span></div></div>`
+  if(hs.weight||hs.stats){
+    h+=`<div class="bento ${hs.weight&&hs.stats?'two':''}">`+(hs.weight?weightMini():'')+(hs.stats?`<div class="stats home-stats"><div class="stat"><span class="lbl">${tr('Alla chiusura settimana','To week close')}</span><b>${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small></b></div></div>`:'')+`</div>`;
   }
   if(S.days.length&&hs.list){
     h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2></div><p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))],dp=dpct(d),rl=(M?tr('Progresso: serie completate','Progress: sets completed'):tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time'))+': '+(dp==null?'–':Math.round(dp)+'%');
-      return `<div class="row" style="--c:${dayCol(d)}" data-go="day/${d.id}"><div class="row-main"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie','sets')}</span><div class="dots">${grs.map(g=>`<i style="--c:${col(g)}" title="${esc(g)}"></i>`).join('')}</div></div><div class="rg" role="img" aria-label="${rl}" title="${rl}">${ring(dp,dayCol(d))}<small>${tr('progresso','progress')}</small></div>${ic('chev','chev')}</div>`}).join('')+`</div>`;
+      return `<div class="row" style="--c:${dayCol(d)}" data-go="day/${d.id}"><div class="row-ic">${ic('dumb')}</div><div class="row-main"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie','sets')}</span><div class="dots">${grs.map(g=>`<i style="--c:${col(g)}" title="${esc(g)}"></i>`).join('')}</div></div><div class="rg" role="img" aria-label="${rl}" title="${rl}">${ring(dp,dayCol(d))}<small>${tr('progresso','progress')}</small></div>${ic('chev','chev')}</div>`}).join('')+`</div>`;
   }
   if(S.days.length&&hs.top&&!M){
     const tp=S.days.flatMap(d=>d.e.map(e=>({e,d,v:exDelta(e)}))).filter(x=>x.v!=null&&x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
@@ -425,8 +425,8 @@ function viewWorkouts(){
   let h=`<header class="page-head"><div><h1>${tr('Allenamenti','Workouts')}</h1><p>${tr('Apri un allenamento per registrare le serie','Open a workout to log your sets')}</p></div></header>`;
   if(!S.days.length)return h+`<div class="empty"><div class="ico acc">${ic('list')}</div><p>${tr('Nessun allenamento ancora.','No workouts yet.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Nuovo allenamento','New workout')}</button></div>`;
   h+=`<div class="wk-grid">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d);
-    return `<div class="wk" style="--c:${dayCol(d)}"><h4>${esc(d.n)}</h4><div class="tools"><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button><button class="ico del" data-a="delday" data-d="${d.id}" aria-label="${tr('Elimina','Delete')}">${ic('trash')}</button></div>
-    <div class="meta">${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie registrate','sets logged')}</div>
+    return `<div class="wk" style="--c:${dayCol(d)}"><div class="wk-top"><div class="wk-badge">${ic('dumb')}</div><div class="wk-title"><h4>${esc(d.n)}</h4><div class="meta">${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie registrate','sets logged')}</div></div><div class="tools"><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button><button class="ico del" data-a="delday" data-d="${d.id}" aria-label="${tr('Elimina','Delete')}">${ic('trash')}</button></div></div>
+    <div class="wk-bar"><i style="transform:scaleX(${t?f/t:0})"></i></div>
     <ul>${d.e.map(e=>`<li><i style="--c:${col(e.g)}"></i><em>${esc(e.n)}</em><span>${exInfo(e)}</span></li>`).join('')}${!d.e.length?`<li class="more">${tr('Nessun esercizio','No exercises')}</li>`:''}</ul>
     <button class="btn-ghost block" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${tr('Apri allenamento','Open workout')}</button></div>`}).join('')+`</div>`;
   return h;
@@ -468,7 +468,7 @@ function setHtml(e,s,i){
   const key=e.id+'_'+i,mk=key+'|'+(hasDrop(p)?1:0),ovr=DROPM.get(mk);
   /* il drop set si apre da solo se la volta scorsa quella serie lo aveva (o se c'e' gia' scritto qualcosa), altrimenti resta chiuso */
   const open=hasDrop(c)||(ovr!=null?ovr:hasDrop(p));
-  return `<div class="set ${open?'open':''} ${has(c)?'done':''} ${hasDrop(p)||hasDrop(c)?'has-drop':''}" id="set_${key}" data-k="${mk}"><div class="set-h"><span class="sn">${i+1}</span><span class="set-t" id="dp_${key}" data-done="${tr('Fatta','Done')}"></span>
+  return `<div class="set ${open?'open':''} ${has(c)?'done':''} ${hasDrop(p)||hasDrop(c)?'has-drop':''}" id="set_${key}" data-k="${mk}"><div class="set-h"><span class="sn">${i+1}</span><span class="set-ok">${tr('Fatta','Done')}</span><span class="set-t" id="dp_${key}"></span>
    <button class="mini" data-a="same" data-e="${e.id}" data-s="${i}" aria-label="${tr('Ripeti come la volta scorsa','Repeat last time')}" title="${tr('Ripeti come prima','Same as before')}">${ic('redo')}</button><button class="mini" data-a="editset" data-e="${e.id}" data-s="${i}" aria-label="${tr('Correggi i valori della scorsa volta','Fix last time values')}" title="${tr('Correggi la scorsa volta','Fix last time')}">${ic('edit')}</button>${timer}
    <span class="bd ${bdCls(chk(s))}" id="bd_${key}">${badge(chk(s))}</span>${prNow(e,c)?`<span class="prb" id="pr_${key}">${prBadge(prTxt(S.pr[e.id].e))}</span>`:''}</div>
    ${lastMain(p,U)}
@@ -663,11 +663,22 @@ function viewSettingsBase(){
    <div class="actions" style="margin-top:10px"><button class="btn-danger" data-a="wipe">${ic('trash')}${tr('Cancella tutti i dati','Delete all data')}</button></div></div>`;
 }
 
+function settingsGroups(h){
+  const T=(a,b)=>[a,b],ICN={'Profilo':'users','Profile':'users','Lingua':'list','Language':'list','Tipo di scheda':'target','Plan type':'target','Aspetto':'sliders','Appearance':'sliders','Colore dell\'app':'drop','App color':'drop','Personalizzazione':'sliders','Customization':'sliders','Cosa vedere in Home':'home','What to show on Home':'home','Recupero tra le serie':'timer','Rest between sets':'timer','Durante l\'allenamento':'dumb','During workouts':'dumb','Dischi e bilanciere':'plates','Plates and bar':'plates','Notifiche':'flag','Notifications':'flag','Gruppi muscolari':'chart','Muscle groups':'chart','Chiusura settimana':'hist','Week close':'hist','I tuoi dati':'shield','Your data':'shield'};
+  const sect=t=>`<div class="sect-h">${t}</div>`,card='<div class="card"><h4>';
+  const at=(t1,t2,label)=>{const i=h.indexOf(card+t1),j=h.indexOf(card+t2);const k=i>=0?i:j;if(k>=0)h=h.slice(0,k)+sect(label)+h.slice(k)};
+  at(tr('Recupero tra le serie','Rest between sets'),'Rest between sets',tr('Allenamento','Training'));
+  at(tr('Aspetto','Appearance'),'Appearance',tr('Aspetto','Look and feel'));
+  at(tr('Profilo','Profile'),'Profile',tr('Generale','General'));
+  const wc=h.indexOf(card+tr('Chiusura settimana','Week close'));
+  if(wc>=0){const nx=h.indexOf('<div class="card',wc+10);if(nx>=0)h=h.slice(0,nx)+sect(tr('Account e dati','Account and data'))+h.slice(nx)}
+  return h.replace(/<div class="card"><h4>([^<]+)/g,(m,t)=>{const k=ICN[t.trim()];return k?`<div class="card set-card"><h4><span class="s-ic">${ic(k)}</span>${t}`:m});
+}
 function viewSettings(){
   let h=viewSettingsBase();const mk='<div class="card"><h4>'+tr('I tuoi dati','Your data')+'</h4>';
   if(CTX.mode!='self'){const i=h.lastIndexOf(mk);if(i>=0)h=h.slice(0,i)}
   else if(apiOn()&&AUTH){const i=h.lastIndexOf(mk);if(i>=0)h=h.slice(0,i)+accountCard()+coachCard()+h.slice(i)}
-  return h;
+  return settingsGroups(h);
 }
 /* ---------- sheet: trascina in basso per chiudere ---------- */
 (()=>{let D=null;
