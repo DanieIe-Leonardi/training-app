@@ -33,17 +33,17 @@ const ACCENT_EN={red:'Red',coral:'Coral',orange:'Orange',amber:'Amber',yellow:'Y
 const ACCENT_LBL={red:'Rosso',coral:'Corallo',orange:'Arancio',amber:'Ambra',yellow:'Giallo',lime:'Lime',grass:'Prato',emerald:'Verde',teal:'Turchese',cyan:'Ciano',sky:'Azzurro',blue:'Blu',indigo:'Indaco',violet:'Viola',purple:'Porpora',magenta:'Magenta',pink:'Fucsia',rose:'Rosa',brown:'Marrone',slate:'Ardesia',wine:'Vino'};
 const curAccent=()=>{try{return localStorage.getItem('tr_accent')||'violet'}catch(e){return 'violet'}};
 function applyAccent(name){
-  const t=isHexAcc(name)?themeFromHex(name):(THEMES[name]||THEMES.violet),r=document.documentElement;
+  // Interfaccia monocromatica: le vecchie preferenze restano nei dati per compatibilita'.
+  const r=document.documentElement;
   const isDark=r.getAttribute('data-theme')=='dark'||
     (r.getAttribute('data-theme')!='light'&&
      (r.getAttribute('data-sys')=='dark'||matchMedia('(prefers-color-scheme:dark)').matches));
-  const p=isDark?t.dark:t.light;
-  r.style.setProperty('--accent',p.accent);
-  r.style.setProperty('--accent-ink',p.ink);
-  r.style.setProperty('--accent-soft',p.soft);
-  r.style.setProperty('--hero',p.hero);
-  r.style.setProperty('--hero-2',p.hero2);
-  r.setAttribute('data-accent',isHexAcc(name)?'custom':name);
+  r.style.setProperty('--accent',isDark?'#F1F1EF':'#171817');
+  r.style.setProperty('--accent-ink',isDark?'#171817':'#FFFFFF');
+  r.style.setProperty('--accent-soft',isDark?'#303231':'#E9EAE8');
+  r.style.setProperty('--hero',isDark?'#F1F1EF':'#171817');
+  r.style.setProperty('--hero-2',isDark?'#D8D9D6':'#333533');
+  r.setAttribute('data-accent','mono');
   syncStatus();
 }
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>applyAccent(curAccent()));
@@ -393,7 +393,7 @@ function viewHome(){
   const left=lastSun()+6048e5-Date.now(),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
   const nm=S.profile&&S.profile.name,si=streakInfo();
   const date=cap(new Date().toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
-  let h=`<header class="top"><div><p class="eyebrow">${date}</p><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1><button class="streak-home" data-a="streak" aria-label="${tr('Streak: ','Streak: ')}${si.cur} ${tr('settimane consecutive. Apri Progress.','weeks in a row. Open Progress.')}" title="${tr('Streak settimanale','Weekly streak')}"><span class="streak-flame" aria-hidden="true">🔥</span><b>${si.cur}</b></button></div></div>${savedChip()}</header>`;
+  let h=`<header class="top"><div><p class="eyebrow">${date}</p><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1><button class="streak-home" data-a="streak" aria-label="${tr('Streak: ','Streak: ')}${si.cur} ${tr('settimane consecutive. Apri Analisi.','weeks in a row. Open Insights.')}" title="${tr('Streak settimanale','Weekly streak')}"><span class="streak-flame" aria-hidden="true">${ic('target')}</span><b>${si.cur}</b></button></div></div>${savedChip()}</header>`;
   const mb=maintBanner();_mb=mb;
   if(mb)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Termina la settimana','End the week')}</b><span>${tr('Chiudi la settimana di Mantenimento: controlla carichi e costanza.','Close your Maintenance week: check loads and consistency.')}</span></div><button class="btn-ghost sm" data-a="maintclose">${tr('Chiudi settimana','Close week')}</button></div>`;
   if(CTX.mode=='self'&&META.coachNote)h+=`<div class="remind">${ic('users')}<div><b>${tr('Scheda aggiornata dal tuo coach','Plan updated by your coach')}</b><span>${tr('Controlla gli allenamenti: esercizi o serie potrebbero essere cambiati.','Check your workouts: exercises or sets may have changed.')}</span></div><button class="btn-ghost sm" data-a="coachok">Ok</button></div>`;
@@ -411,7 +411,7 @@ function viewHome(){
     h+=`<div class="bento ${hs.weight&&hs.stats?'two':''}">`+(hs.weight?weightMini():'')+(hs.stats?`<div class="stats home-stats"><div class="stat"><span class="lbl">${tr('Alla chiusura settimana','To week close')}</span><b>${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small></b></div></div>`:'')+`</div>`;
   }
   if(S.days.length&&hs.list){
-    h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2></div><p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))],dp=dpct(d),rl=(M?tr('Progresso: serie completate','Progress: sets completed'):tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time'))+': '+(dp==null?'–':Math.round(dp)+'%');
+    h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2><button class="link btn-ghost sm" data-tab="workouts">${tr('Tutte le schede','All plans')}</button></div><p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),grs=[...new Set(d.e.flatMap(exG))],dp=dpct(d),rl=(M?tr('Progresso: serie completate','Progress: sets completed'):tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time'))+': '+(dp==null?'–':Math.round(dp)+'%');
       return `<div class="row" style="--c:${dayCol(d)}" data-go="day/${d.id}"><div class="row-ic">${ic('dumb')}</div><div class="row-main"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie','sets')}</span><div class="dots">${grs.map(g=>`<i style="--c:${col(g)}" title="${esc(g)}"></i>`).join('')}</div></div><div class="rg" role="img" aria-label="${rl}" title="${rl}">${ring(dp,dayCol(d))}<small>${tr('progresso','progress')}</small></div>${ic('chev','chev')}</div>`}).join('')+`</div>`;
   }
   if(S.days.length&&hs.top&&!M){
@@ -422,8 +422,8 @@ function viewHome(){
   return h;
 }
 function viewWorkouts(){
-  let h=`<header class="page-head"><div><h1>${tr('Allenamenti','Workouts')}</h1><p>${tr('Apri un allenamento per registrare le serie','Open a workout to log your sets')}</p></div></header>`;
-  if(!S.days.length)return h+`<div class="empty"><div class="ico acc">${ic('list')}</div><p>${tr('Nessun allenamento ancora.','No workouts yet.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Nuovo allenamento','New workout')}</button></div>`;
+  let h=`<header class="page-head"><div><p class="eyebrow">${tr('Il tuo programma','Your programme')}</p><h1>${tr('Schede','Workouts')}</h1><p>${tr('Organizza gli esercizi e tieni traccia delle serie','Organise exercises and track your sets')}</p></div><button class="btn-gold sm" data-a="newday">${ic('plus')}${tr('Nuova scheda','New plan')}</button></header>`;
+  if(!S.days.length)return h+`<div class="empty"><div class="ico acc">${ic('list')}</div><p>${tr('Nessuna scheda salvata. Usa “Nuova scheda” per iniziare.','No plans saved yet. Use “New plan” to get started.')}</p></div>`;
   h+=`<div class="wk-grid">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d);
     return `<div class="wk" style="--c:${dayCol(d)}"><div class="wk-top"><div class="wk-badge">${ic('dumb')}</div><div class="wk-title"><h4>${esc(d.n)}</h4><div class="meta">${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie registrate','sets logged')}</div></div><div class="tools"><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button><button class="ico del" data-a="delday" data-d="${d.id}" aria-label="${tr('Elimina','Delete')}">${ic('trash')}</button></div></div>
     <div class="wk-bar"><i style="transform:scaleX(${t?f/t:0})"></i></div>
@@ -534,7 +534,7 @@ function viewDay(id){
   let h=`<header class="page-head"><div class="hd"><button class="ico" data-a="back" aria-label="${tr('Indietro','Back')}">${ic('back')}</button><div style="min-width:0"><h1>${esc(D.n)}</h1><p id="day-sub">${D.e.length} ${pl(D.e.length,'esercizio','esercizi','exercise','exercises')}</p></div></div><button class="ico" data-a="editday" data-d="${D.id}" aria-label="${tr('Modifica allenamento','Edit workout')}">${ic('more')}</button></header>
   <div class="daybar"><div class="prog"><i id="day-prog" style="transform:scaleX(${t?f/t:0})"></i></div><b id="day-cnt">${f}/${t} ${tr('serie','sets')}</b></div>
   ${CTX.mode=='self'?`<div class="savedrow">${savedChip()}</div>`:''}
-  <p class="hint">${ic('timer')}${tr('Tocca un esercizio per aprirlo o chiuderlo. I rettangolini sotto il nome indicano quante serie hai registrato; per cambiare rep, peso o spot usa la matita.','Tap an exercise to open or close it. The small bars under its name show how many sets you have logged; use the pencil to change reps, weight or spot.')}${tr(' Tieni premuto un esercizio e trascinalo per cambiare l\'ordine.',' Press and hold an exercise and drag it to change the order.')}</p>${kindsLegend()}`;
+  <p class="hint">${ic('timer')}${tr('Apri un esercizio per registrare le serie. Usa la matita per modificare i valori; tieni premuto per riordinare.','Open an exercise to log sets. Use the pencil to edit values; press and hold to reorder.')}</p>${kindsLegend()}`;
   if(!D.e.length)h+=`<div class="empty"><div class="ico acc">${ic('dumb')}</div><p>${tr('Questo allenamento è vuoto.<br>Aggiungi il primo esercizio.','This workout is empty.<br>Add your first exercise.')}</p><button class="btn-gold" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button></div>`;
   const SM=ssMap(D),FL=flowOf(D);
   h+=D.e.map((e,ei)=>{const open=EXO.has(e.id),sm=SM[e.id],lk=ssLinked(D,ei);
@@ -581,8 +581,8 @@ function weightHtml(){
 }
 function viewProgress(){
   const M=isM(),o=cur(),av=avgp(o),la=lastAvg(),st=weekStats(),H=S.hist;
-  let h=`<header class="page-head"><div><h1>Progress</h1><p>${M?tr('Quanto sei costante con la tua scheda','How consistent you are with your plan'):tr('Come stai andando rispetto alla volta scorsa','How you are doing vs last time')}</p></div><button class="ico" data-a="csv" aria-label="${tr('Esporta in CSV','Export to CSV')}">${ic('export')}</button></header>
-  <div class="seg full" style="margin-bottom:14px"><button data-a="pm" data-m="week" class="${V.pm=='week'?'on':''}">${tr('Settimana','Week')}</button><button data-a="pm" data-m="hist" class="${V.pm=='hist'?'on':''}">${tr('Storico','History')}</button><button data-a="pm" data-m="weight" class="${V.pm=='weight'?'on':''}">${tr('Peso','Weight')}</button><button data-a="pm" data-m="records" class="${V.pm=='records'?'on':''}">${tr('Record','Records')}</button></div>`;
+  let h=`<header class="page-head"><div><p class="eyebrow">${tr('I tuoi risultati','Your results')}</p><h1>${tr('Analisi','Progress')}</h1><p>${M?tr('Costanza e serie completate','Consistency and completed sets'):tr('Progressi rispetto alla sessione precedente','Progress compared with your last session')}</p></div><button class="ico export-action" data-a="csv" aria-label="${tr('Esporta in CSV','Export to CSV')}">${ic('export')}</button></header>`;
+  h+=`<div class="seg full" style="margin-bottom:14px"><button data-a="pm" data-m="week" class="${V.pm=='week'?'on':''}">${tr('Settimana','Week')}</button><button data-a="pm" data-m="hist" class="${V.pm=='hist'?'on':''}">${tr('Storico','History')}</button><button data-a="pm" data-m="weight" class="${V.pm=='weight'?'on':''}">${tr('Peso','Weight')}</button><button data-a="pm" data-m="records" class="${V.pm=='records'?'on':''}">${tr('Record','Records')}</button></div>`;
   if(V.pm=='weight')return h+weightHtml();
   if(V.pm=='records')return h+recordsHtml();
   if(V.pm=='week'){
@@ -642,7 +642,7 @@ function viewSettingsBase(){
   <div class="card"><h4>${tr('Lingua','Language')}</h4><div class="seg">${[['it','Italiano'],['en','English']].map(([k,l])=>`<button data-a="setlang" data-k="${k}" class="${S.lang==k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h4>${tr('Tipo di scheda','Plan type')}</h4><p class="desc">${tr('Progresso: serie costanti, rep che cambiano di settimana in settimana, confronto con la volta scorsa. Mantenimento: serie e rep sempre uguali, conta la costanza.','Progress: fixed sets, reps change week to week, compared with last time. Maintenance: sets and reps always the same, consistency is what counts.')}</p><div class="seg full">${[['progress',tr('Progresso','Progress')],['maintain',tr('Mantenimento','Maintenance')]].map(([k,l])=>`<button data-a="setmode" data-k="${k}" class="${S.mode==k?'on':''}">${l}</button>`).join('')}</div></div>
   <div class="card"><h4>${tr('Aspetto','Appearance')}</h4><p class="desc">${tr('Tema chiaro, scuro oppure automatico (segue il telefono).','Light, dark or automatic (follows the phone).')}</p><div class="seg" id="theme-seg">${[['auto','Auto'],['light',tr('Chiaro','Light')],['dark',tr('Scuro','Dark')]].map(([k,l])=>`<button data-a="theme" data-t="${k}" class="${th==k?'on':''}">${l}</button>`).join('')}</div></div>
-  <div class="card"><h4>${tr('Colore dell\'app','App color')}</h4><p class="desc">${tr('Vale sia in tema chiaro che scuro.','Works in light and dark theme.')}</p><div class="pgrid" role="radiogroup" aria-label="${tr('Colore dell\'app','App color')}">${Object.entries(THEMES).map(([k,t])=>{const nm=L()=='en'?ACCENT_EN[k]:ACCENT_LBL[k],on=k==accOf();return `<button class="pdot ${on?'on':''}" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}" role="radio" aria-checked="${on}" aria-label="${nm}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="pr" cx="24" cy="24" r="21"/></svg><i></i></button>`}).join('')}</div>${accCustomRow()}</div>
+  <div class="legacy-color-compat" hidden aria-hidden="true"><div class="pgrid">${Object.entries(THEMES).map(([k,t])=>`<button class="pdot" style="--c:${t.light.accent}" data-a="setaccent" data-k="${k}"><i></i></button>`).join('')}</div>${accCustomRow()}</div>
   <div class="card"><h4>${tr('Personalizzazione','Customization')}</h4>
    <div class="opt-row"><span>${tr('Dimensione testo','Text size')}</span>${sg('fs',[[.92,'S'],[1,'M']],S.ui.fs)}</div>
    <div class="opt-row"><span>${tr('Densità','Density')}</span>${sg('dens',[['compact',tr('Compatta','Compact')],['normal',tr('Normale','Normal')],['comfy',tr('Comoda','Comfy')]],S.ui.dens)}</div>
@@ -654,7 +654,7 @@ function viewSettingsBase(){
    <div class="opt-row"><span>${tr('Bilanciere','Bar')}</span><div class="seg">${BARS[U].map(v=>`<button data-a="barset" data-v="${v}" class="${S.ui.bar[U]==v?'on':''}">${v} ${U}</button>`).join('')}</div></div>
    <div class="chips" style="margin-top:10px">${PLO[U].map(v=>{const on=S.ui.plates[U].includes(v);return `<button class="chip ${on?'on':''}" data-a="platetog" data-v="${v}" aria-pressed="${on}">${on?ic('check'):''}${v}</button>`}).join('')}</div></div>
   <div class="card"><h4>${tr('Notifiche','Notifications')}</h4><p class="desc">${tr('Il promemoria "Termina la settimana" vale solo per la scheda Mantenimento e arriva la domenica pomeriggio.','The "End the week" reminder only applies to the Maintenance plan and arrives on Sunday afternoon.')}</p><div class="chips">${tu('maint',tr('Promemoria Mantenimento','Maintenance reminder'))}</div><div class="opt-row" style="margin-top:12px"><span>${tr('Orario','Time')}</span>${sg('mh',['14:00','14:30','16:00','18:00'].map(x=>[x,x]),S.ui.mh)}</div></div>
-  <div class="card"><h4>${tr('Gruppi muscolari','Muscle groups')}</h4><p class="desc">${tr('Tocca il colore per sceglierne uno tuo, la matita per cambiare il nome: lo vedrai negli esercizi, nei progressi e nei grafici.','Tap a color to pick your own, the pencil to rename: you will see it in exercises, progress and charts.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><button class="swatch" style="--c:${col(g)}" data-a="pickcol" data-g="${esc(g)}" aria-label="${esc(g)}"></button><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico" data-a="renameg" data-g="${esc(g)}" aria-label="${tr('Rinomina','Rename')} ${esc(g)}">${ic('edit')}</button><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
+  <div class="card"><h4>${tr('Gruppi muscolari','Muscle groups')}</h4><p class="desc">${tr('Gestisci i gruppi usati per classificare gli esercizi.','Manage the groups used to organise exercises.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico" data-a="renameg" data-g="${esc(g)}" aria-label="${tr('Rinomina','Rename')} ${esc(g)}">${ic('edit')}</button><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
    <div class="add-line"><input type="text" id="ng" placeholder="${tr('Nuovo gruppo muscolare','New muscle group')}" autocomplete="off"><button class="btn-gold" data-a="addg">${ic('plus')}${tr('Aggiungi','Add')}</button></div></div>
   <div class="card"><h4>${tr('Chiusura settimana','Week close')} <span class="rolebadge">${tr('solo a fine settimana','weekend only')}</span></h4><p class="desc">${M?tr('Con Mantenimento la settimana si chiude da sola la domenica alle 20:00. Dalle 14:00 alle 20:00 trovi in Home il pulsante per chiuderla a mano. Se l\'app era chiusa, succede appena la riapri.','With Maintenance the week closes by itself on Sunday at 20:00. From 14:00 to 20:00 Home shows a button to close it manually. If the app was closed it happens as soon as you reopen it.'):tr('Ogni domenica alle 10:00 i risultati vanno nello storico e i valori attuali diventano "la volta scorsa". Se l\'app era chiusa, succede appena la riapri.','Every Sunday at 10:00 results go to history and current values become "last time". If the app was closed it happens as soon as you reopen it.')}</p>${isM()?`<button class="btn-ghost" data-a="maintclose">${ic('flag')}${tr('Chiudi la settimana','Close the week')}</button>`:''}</div>
   <div class="card"><h4>${tr('I tuoi dati','Your data')}</h4><p class="desc">${apiOn()?tr('I tuoi dati sono salvati sul tuo account e su questo telefono: cambiando telefono basta accedere. Il backup manuale resta come copia di sicurezza.','Your data is stored on your account and on this phone: to switch phone just sign in. Manual backup stays as a safety copy.'):tr('Tutto resta solo su questo telefono, dentro l\'app. Nessun account, nessun sito, nessuna connessione. Per cambiare telefono o fare una copia di sicurezza usa il backup.','Everything stays on this phone, inside the app. No account, no website, no connection. Use backup to switch phone or keep a safety copy.')}}</p>
@@ -692,9 +692,9 @@ function viewSettings(){
  document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
 })();
 /* ---------- routing ---------- */
-const TABS=[['home','Home','home'],['workouts','Allenamenti','list'],['progress','Progress','chart'],['settings','Impostazioni','sliders']];
+const TABS=[['home','Oggi','home'],['workouts','Schede','list'],['progress','Analisi','chart'],['settings','Impostazioni','sliders']];
 const tabs=()=>isStaff()?TABS.concat([['staff','Coach','users']]):TABS;
-const TABEN={home:'Home',workouts:'Workouts',progress:'Progress',settings:'Settings'};
+const TABEN={home:'Today',workouts:'Plans',progress:'Insights',settings:'Settings'};
 const tabLbl=(k,it)=>L()=='en'?(TABEN[k]||it):it;
 function placeNavInd(instant){
   const nav=$('nav'),a=nav&&nav.querySelector('.nav-item.active'),ind=$('nav-ind');
@@ -712,18 +712,18 @@ function route(){
   const prev=route.last;route.sc=route.sc||{};if(!keep&&prev!=null)route.sc[prev]=sy;const back=!keep&&/^day\//.test(prev||'')&&!/^day\//.test(raw);
   let h;
   if(p=='day')h=viewDay(id);else if(p=='workouts')h=viewWorkouts();else if(p=='progress')h=viewProgress();else if(p=='settings')h=viewSettings();else if(p=='staff')h=viewStaff(raw.split('/'));else h=viewHome();
-  v.innerHTML=h;route.last=raw;keepAwake(p=='day'&&S.ui.keep!==0);
+  v.innerHTML=h;v.dataset.page=p=='day'?'day':(p=='staff'?'coach':p);route.last=raw;keepAwake(p=='day'&&S.ui.keep!==0);
   const tab=p=='day'?'workouts':(tabs().some(t=>t[0]==p)?p:'home');
   const nav=$('nav');
   if(!nav.querySelector('.nav-item')){
-    nav.innerHTML='<span class="nav-ind" id="nav-ind"></span>'+tabs().map(t=>`<button class="nav-item ${t[0]==tab?'active':''}" data-tab="${t[0]}">${ic(t[2])}<span>${tabLbl(t[0],t[1])}</span></button>`).join('');
+    nav.innerHTML=`<div class="nav-brand"><span class="brand-mark">${ic('dumb')}</span><span class="brand-copy"><b>TRAINING</b><small>STRENGTH WORKSPACE</small></span></div><div class="nav-links"><span class="nav-ind" id="nav-ind"></span>${tabs().map(t=>`<button class="nav-item ${t[0]==tab?'active':''}" data-tab="${t[0]}">${ic(t[2])}<span>${tabLbl(t[0],t[1])}</span></button>`).join('')}</div><div class="nav-footer"><span class="nav-status-dot"></span><span>${tr('Dati sul dispositivo','On-device data')}</span></div>`;
     placeNavInd(true);
   }else{
     nav.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
     requestAnimationFrame(()=>placeNavInd(false));
   }
   v.classList.remove('view-enter');if(!keep){void v.offsetWidth;v.classList.add('view-enter')}
-  const fab=$('fab'),sp=raw.split('/'),coachOn=p=='staff'&&CTX.mode=='coach';fab.hidden=!(p=='home'||p=='workouts'||p=='day'||!p||coachOn);
+  const fab=$('fab'),sp=raw.split('/'),coachOn=p=='staff'&&CTX.mode=='coach';fab.hidden=!(p=='day'||coachOn);
   if(p=='day'||(coachOn&&sp.length>3)){fab.dataset.a='newex';delete fab.dataset.e;fab.setAttribute('aria-label','Aggiungi esercizio')}
   else{fab.dataset.a='newday';delete fab.dataset.e;fab.setAttribute('aria-label','Nuovo allenamento')}
   fab.innerHTML=ic('plus');
@@ -803,7 +803,7 @@ function recRow(x){
 function recordsHtml(){
   const rows=S.days.flatMap(d=>d.e.map(e=>({e,d,p:S.pr[e.id]}))).filter(x=>x.p);
   const si=streakInfo();
-  let h=`<div class="card streak-explain"><div class="streak-explain-top"><span class="streak-explain-flame" aria-hidden="true">🔥</span><div><b>${si.cur} ${tr('settimane consecutive','weeks in a row')}</b><p>${tr('È la stessa streak indicata dalla fiammella in Home. Una settimana conta quando completi almeno l\'80% della scheda.','This is the same streak shown by the flame on Home. A week counts when you complete at least 80% of your plan.')}</p></div></div></div>
+  let h=`<div class="card streak-explain"><div class="streak-explain-top"><span class="streak-explain-flame" aria-hidden="true">${ic('target')}</span><div><b>${si.cur} ${tr('settimane consecutive','weeks in a row')}</b><p>${tr('È lo stesso indicatore mostrato in Home. Una settimana conta quando completi almeno l\'80% della scheda.','This is the same streak indicator shown on Home. A week counts when you complete at least 80% of your plan.')}</p></div></div></div>
   <div class="card"><h4>${tr('Calendario costanza','Consistency calendar')}</h4><p class="desc">${tr('Le ultime 52 settimane: ogni quadratino è una settimana, la più recente in basso a destra.','The last 52 weeks: each square is a week, the most recent at the bottom right.')}</p>${weekHeat(52,13)}
   <div class="stats" style="margin:12px 0 0"><div class="stat"><b>${si.cur}</b><span>${tr('Settimane di fila','Weeks in a row')}</span></div><div class="stat"><b>${si.best}</b><span>${tr('Record di fila','Best streak')}</span></div><div class="stat"><b>${si.valid}</b><span>${tr('Settimane valide','Valid weeks')}</span></div></div>${streakWhy()}</div>
   <div class="bar"><h2>${tr('I miei record','My records')}</h2></div>`;
@@ -1778,7 +1778,7 @@ const eqHtml=()=>`<div class="chips">${['db','bb','cab','none'].map(k=>`<button 
 function exForm(E){
   XF={gs:E?exG(E).slice():[S.g[0]||''],eq:E?(E.eq||''):'',bw:E?(E.bw||null):null,n:E?E.s.length:3};const M=isM();
   sheet(E?tr('Modifica esercizio','Edit exercise'):tr('Nuovo esercizio','New exercise'),`<div class="fg"><label for="f-n">${tr('Nome','Name')}</label><input type="text" id="f-n" maxlength="60" enterkeyhint="done" placeholder="${tr('es. Panca piana','e.g. Bench press')}" value="${E?esc(E.n):''}" autocomplete="off"></div>
-   <div class="fg"><span class="lbl">${tr('Gruppi muscolari','Muscle groups')}</span><div class="chips" id="f-g">${S.g.map(g=>`<button type="button" class="chip ${XF.gs.includes(g)?'on':''}" style="--c:${col(g)}" data-a="pickg" data-g="${esc(g)}" aria-pressed="${XF.gs.includes(g)}"><i></i>${esc(g)}</button>`).join('')}</div><p class="desc" style="margin:8px 0 0">${tr('Puoi sceglierne più di uno. Il primo che selezioni è quello principale (dà il colore); in Progress l\'esercizio conta in tutti.','You can pick more than one. The first one you select is the main one (it sets the colour); in Progress the exercise counts in all of them.')}</p></div>
+   <div class="fg"><span class="lbl">${tr('Gruppi muscolari','Muscle groups')}</span><div class="chips" id="f-g">${S.g.map(g=>`<button type="button" class="chip ${XF.gs.includes(g)?'on':''}" style="--c:${col(g)}" data-a="pickg" data-g="${esc(g)}" aria-pressed="${XF.gs.includes(g)}"><i></i>${esc(g)}</button>`).join('')}</div><p class="desc" style="margin:8px 0 0">${tr('Puoi sceglierne più di uno. Il primo che selezioni è il gruppo principale; in Analisi l\'esercizio conta in tutti.','You can choose more than one. The first one you select is the primary group; in Insights the exercise counts in all of them.')}</p></div>
    <div class="fg"><span class="lbl">${tr('Attrezzo','Equipment')}</span><div id="f-eq">${eqHtml()}</div></div>
    <div class="fg"><label for="f-note">${tr('Note aggiuntive','Additional notes')}</label><textarea id="f-note" class="note-in" maxlength="200" rows="3" placeholder="${tr('es. discesa lenta, presa stretta, pausa in basso…','e.g. slow negative, close grip, pause at the bottom…')}" autocomplete="off">${E?esc(E.note):''}</textarea></div>
    ${E&&!M?'':`<div class="fg"><span class="lbl">${tr('Numero di serie','Number of sets')}</span><div class="stepper"><button class="ico" data-a="nm" aria-label="-">${ic('minus')}</button><b id="f-ns">${XF.n}</b><button class="ico" data-a="np" aria-label="+">${ic('plus')}</button></div></div>`}
@@ -1887,7 +1887,7 @@ document.addEventListener('click',ev=>{
      if(w&&w>=20&&w<=400){const k=dkey(),x=S.wlog.find(q=>q.d==k);if(x)x.w=w;else S.wlog.push({d:k,w});S.wlog.sort((a,b)=>a.d<b.d?-1:1)}
      flush();closeSheet();render();break}
    case 'addg':{const i=$('ng'),n=i.value.trim();if(!n)break;if(S.g.some(x=>x.toLowerCase()==n.toLowerCase())){toast(tr('Questo gruppo esiste già','This group already exists'));break}S.g.push(n);flush();render();break}
-   case 'renameg':{const g=t.dataset.g;sheet(tr('Rinomina gruppo','Rename group'),`<div class="fg"><label for="rg-n">${tr('Nome del gruppo','Group name')}</label><input type="text" id="rg-n" maxlength="40" value="${esc(g)}" autocomplete="off"></div><p class="desc" style="margin:0">${tr('Il nuovo nome vale ovunque: esercizi, progressi e storico. Il colore resta lo stesso.','The new name applies everywhere: exercises, progress and history. The color stays the same.')}</p>`,`<button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><span class="grow"></span><button class="btn-gold" data-a="renamego" data-g="${esc(g)}">${tr('Salva','Save')}</button>`);break}
+   case 'renameg':{const g=t.dataset.g;sheet(tr('Rinomina gruppo','Rename group'),`<div class="fg"><label for="rg-n">${tr('Nome del gruppo','Group name')}</label><input type="text" id="rg-n" maxlength="40" value="${esc(g)}" autocomplete="off"></div><p class="desc" style="margin:0">${tr('Il nuovo nome viene aggiornato in esercizi, progressi e storico.','The new name is updated across exercises, progress and history.')}</p>`,`<button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><span class="grow"></span><button class="btn-gold" data-a="renamego" data-g="${esc(g)}">${tr('Salva','Save')}</button>`);break}
    case 'renamego':{const old=t.dataset.g,i=$('rg-n'),n=i?i.value.trim().slice(0,40):'';if(!n){toast(tr('Scrivi un nome','Enter a name'));break}
      if(n==old){closeSheet();break}
      if(S.g.some(x=>x!=old&&x.toLowerCase()==n.toLowerCase())){toast(tr('Questo gruppo esiste già','This group already exists'));break}
@@ -1918,7 +1918,7 @@ document.addEventListener('click',ev=>{
 /* ---------- bridge Capacitor (no-op su web) ---------- */
 function syncStatus(){const c=window.__cap&&window.__cap.StatusBar;if(!c)return;const r=document.documentElement;
   const dark=r.getAttribute('data-theme')=='dark'||(r.getAttribute('data-theme')!='light'&&(r.getAttribute('data-sys')=='dark'||matchMedia('(prefers-color-scheme:dark)').matches));
-  try{c.setStyle({style:dark?c.Style.Dark:c.Style.Light});c.setBackgroundColor({color:dark?'#0B0D11':'#F5F6F8'})}catch(e){}}
+  try{c.setStyle({style:dark?c.Style.Dark:c.Style.Light});c.setBackgroundColor({color:dark?'#101211':'#F4F4F2'})}catch(e){}}
 function capInit(){const c=window.__cap;if(!c)return;
   try{c.SplashScreen&&c.SplashScreen.hide({fadeOutDuration:200}).catch(()=>{})}catch(e){}
   try{c.App&&c.App.addListener('appUrlOpen',ev=>deepLink(ev&&ev.url))}catch(e){}
