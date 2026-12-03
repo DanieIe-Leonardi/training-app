@@ -1676,7 +1676,7 @@ function copyDay(d){const n=cloneJ(d),mp={};n.id=uid();n.n=copyName(d.n,40);
 /* ---------- riordino a trascinamento: tieni premuto e trascina ----------
    Gli altri elementi si spostano come cariche dello stesso segno che si respingono: appena l'elemento
    tenuto in mano copre piu' della meta' di un altro, quello scivola nello spazio lasciato libero. */
-const SRT={on:null,hold:null,swallow:0,dirty:false},SORT_HOLD=300,SORT_SLOP=9;
+const SRT={on:null,hold:null,swallow:0,swallowId:null,dirty:false},SORT_HOLD=300,SORT_SLOP=9;
 const curDayObj=()=>{const m=location.hash.match(/^#(?:day\/|staff\/c\/\d+\/)(.+)$/);return m&&S&&S.days.find(d=>d.id==m[1])};
 function sortCfg(t){
   if(!t||!t.closest)return null;
@@ -1753,7 +1753,7 @@ function sortDrop(cancel){
   const s=SRT.on;if(!s||s.ending)return;s.ending=true;cancelAnimationFrame(s.raf);
   const d=s.from,j=cancel?d:s.cur,lay=cancel?sortLayout(s,d):s.lay,el=s.items[d];
   if(s.c.kind=='home'){
-    SRT.swallow=Date.now()+1200;
+    SRT.swallow=Date.now()+2500;SRT.swallowId=el.dataset.homeId||el.id||null;
     s.items.forEach(x=>{x.style.transform='';x.classList.remove('srt-item','srt-lift','srt-drop','srt-settle','srt-target')});
     document.body.classList.remove('srt-body');SRT.on=null;
     if(!cancel&&j!=d)sortCommit(s,j);else if(SRT.dirty){SRT.dirty=false;render()}
@@ -1762,7 +1762,7 @@ function sortDrop(cancel){
   el.classList.remove('srt-settle');el.classList.add('srt-drop');
   s.items.forEach((x,k)=>{if(k!=d){const o=lay[k];x.style.transform=o.x||o.y?tf(o.x,o.y):''}});
   el.style.transform=tf(lay[d].x,lay[d].y);
-  SRT.swallow=Date.now()+1200;
+  SRT.swallow=Date.now()+2500;SRT.swallowId=el.id||el.dataset.homeId||null;
   s.fin=()=>{if(SRT.on!==s)return;SRT.on=null;clearTimeout(s.t);
     s.items.forEach(x=>{x.style.transform='';x.classList.remove('srt-item','srt-lift','srt-drop','srt-settle')});
     document.body.classList.remove('srt-body');
@@ -1792,7 +1792,13 @@ document.addEventListener('pointerup',()=>{if(SRT.hold){const h=SRT.hold;sortCan
 document.addEventListener('pointercancel',()=>{if(SRT.hold)sortCancelHold();else if(SRT.on)sortDrop(true)});
 document.addEventListener('touchmove',ev=>{if(SRT.on&&ev.cancelable)ev.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',ev=>{if(SRT.on||SRT.hold)ev.preventDefault()});
-document.addEventListener('click',ev=>{if(SRT.swallow>Date.now()){SRT.swallow=0;ev.stopImmediatePropagation();ev.preventDefault()}},true);
+document.addEventListener('click',ev=>{
+  if(SRT.swallow<=Date.now()){SRT.swallow=0;SRT.swallowId=null;return}
+  if(!SRT.swallowId)return;
+  const card=ev.target.closest('.ex,.home-item');
+  const key=card?(card.dataset.homeId||card.id):null;
+  if(key===SRT.swallowId){SRT.swallow=0;SRT.swallowId=null;ev.stopImmediatePropagation();ev.preventDefault()}
+},true);
 
 /* ---------- export CSV ---------- */
 const csvSep=()=>L()=='en'?',':';',csvDec=()=>L()=='en'?'.':',';
