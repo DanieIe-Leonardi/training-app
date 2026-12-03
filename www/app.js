@@ -12,11 +12,12 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const hsl2hex=(h,s,l)=>{h=((+h%360)+360)%360;s=Math.min(100,Math.max(0,+s));l=Math.min(100,Math.max(0,+l));s/=100;l/=100;const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return '#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('').toUpperCase()};
 const hex2hsl=x=>{const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[Math.round(h)%360,Math.round(s*100),Math.round(l*100)]};
 const normHex=v=>{v=String(v||'').trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(v))v=v.replace(/./g,'$&$&');return /^[0-9a-f]{6}$/i.test(v)?'#'+v.toUpperCase():null};
-const col=()=>'var(--ink)';
+const GPAL=['#F0616D','#4C9BFF','#FFA94D','#C77DFF','#4FD18B','#2BD4B4','#F2C94C','#5CC8FF','#F78FB3'];
+const col=g=>GPAL[[...String(g)].reduce((a,c)=>a+c.charCodeAt(0),0)%GPAL.length];
 const hap=ms=>{try{if(S&&S.ui&&S.ui.haptic===0)return;const c=window.__cap,H=c&&c.Haptics;
   if(H){if(ms==='warn')H.notification({type:c.NotificationType.Warning}).catch(()=>{});else if(Array.isArray(ms))H.notification({type:c.NotificationType.Success}).catch(()=>{});else H.impact({style:ms>=20?c.ImpactStyle.Medium:c.ImpactStyle.Light}).catch(()=>{});return}
   navigator.vibrate&&navigator.vibrate(ms==='warn'?[30,40,30]:ms)}catch(e){}};
-const dayCol=()=>'var(--ink)';
+const dayCol=()=>'var(--accent)';
 const fmt=n=>n==null?'–':String(Math.round(n*100)/100).replace('.',',');
 const pct=n=>n==null?'–':Math.round(n)+'%';
 /* ---------- unita' (kg/lb), massimale teorico (Epley), record, costanza ---------- */
@@ -370,7 +371,7 @@ function viewHome(){
     ${d.e.length?`<ul class="now-list">${d.e.slice(0,3).map(e=>`<li><em>${esc(e.n)}</em><span>${exInfo(e)}</span></li>`).join('')}${d.e.length>3?`<li class="more">+${d.e.length-3} ${tr('altri','more')}</li>`:''}</ul>`:''}
     <button class="now-go" data-go="day/${d.id}" data-start="${d.id}">${ic('play')}${nx.resume?tr('Continua allenamento','Continue workout'):tr('Inizia allenamento','Start workout')}</button></section>`;
   }else h+=`<div class="empty"><div class="ico">${ic('dumb')}</div><p>${tr('Non hai ancora nessun allenamento.<br>Creane uno e aggiungi i tuoi esercizi.','You have no workouts yet.<br>Create one and add your exercises.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Crea allenamento','Create workout')}</button></div>`;
-  if(weekendNow()&&!mb)h+=weekCloseCard();
+  if(!mb)h+=weekCloseCard();
   if(S.days.length&&hs.stats){
     const cells=[[`${st.done}<small>/${st.tot}</small>`,tr('Serie fatte','Sets done')],[`${Math.round(curPct())}<small>%</small>`,tr('Completata','Complete')],[`${dd}<small>${tr('g','d')}</small> ${hh}<small>h</small>`,tr('Alla chiusura','To week close')]];
     h+=`<div class="bar"><h2>${tr('Questa settimana','This week')}</h2></div><div class="stats" style="--n:3">`+cells.map(c=>`<div class="stat"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('')+`</div>`;
@@ -380,11 +381,6 @@ function viewHome(){
     h+=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2><button class="lnk" data-a="newday">+ ${tr('Nuovo','New')}</button></div><p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p><div class="list">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d),dp=dpct(d),rl=(M?tr('Progresso: serie completate','Progress: sets completed'):tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time'))+': '+(dp==null?'–':Math.round(dp)+'%');
       return `<div class="row"><div class="row-main" data-go="day/${d.id}"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')} · ${f}/${t} ${tr('serie','sets')}</span></div><div class="rg" data-go="day/${d.id}" role="img" aria-label="${rl}" title="${rl}">${ring(dp,dayCol(d))}<small>${tr('progresso','progress')}</small></div><div class="row-tools"><button class="mini" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="mini" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button></div></div>`}).join('')+`</div>`;
   }
-  if(S.days.length&&hs.top&&!M){
-    const tp=S.days.flatMap(d=>d.e.map(e=>({e,d,v:exDelta(e)}))).filter(x=>x.v!=null&&x.v>0).sort((a,b)=>b.v-a.v).slice(0,3);
-    if(tp.length)h+=`<div class="bar"><h2>${tr('Migliori progressi','Best progress')}</h2><button class="lnk" data-tab="progress">${tr('Vedi tutti','See all')}</button></div><div class="card top3c"><div class="top3">`+tp.map(x=>`<div class="pr"><div class="rank">${ic('trophy')}</div><div class="t"><b>${esc(x.e.n)}</b><span>${esc(x.d.n)}</span></div></div>`).join('')+`</div></div>`;
-  }
-  if(!weekendNow()&&!mb)h+=weekCloseCard();
   return h+`<div class="savedrow end">${savedChip()}</div>`;
 }
 function viewWorkouts(){
@@ -408,7 +404,7 @@ const hasBar=e=>!e.eq||e.eq=='bb';
 const barKg=e=>e.eq=='bb'&&e.bw?e.bw:null;
 const dropN=e=>e.s.filter(x=>hasDrop(x.p)||hasDrop(x.c)).length;
 function exTags(e,M,sm){
-  return `<div class="ex-tags">${ssTag(sm)}${exG(e).map(g=>`<span class="tg">${esc(g)}</span>`).join('')}${e.eq?`<span class="tg eq">${ic(EQI[e.eq])}${esc(eqLabel(e))}</span>`:''}${M&&e.tr?`<span class="tg">${e.s.length}×${e.tr}</span>`:''}</div>`;
+  return `<div class="ex-tags">${ssTag(sm)}${exG(e).map(g=>`<span class="tg"><i style="--c:${col(g)}"></i>${esc(g)}</span>`).join('')}${e.eq?`<span class="tg eq">${ic(EQI[e.eq])}${esc(eqLabel(e))}</span>`:''}${M&&e.tr?`<span class="tg">${e.s.length}×${e.tr}</span>`:''}</div>`;
 }
 /* esercizi a tendina: chiusi di default, quelli aperti a mano restano aperti tra un render e l'altro */
 const EXO=new Set();
@@ -610,7 +606,7 @@ const SET_SECS=()=>{
       <div class="opt-row"><span>${tr('Bilanciere','Bar')}</span><div class="seg">${BARS[U].map(v=>`<button data-a="barset" data-v="${v}" class="${S.ui.bar[U]==v?'on':''}">${v} ${U}</button>`).join('')}</div></div>
       <div class="chips" style="margin-top:6px">${PLO[U].map(v=>{const on=S.ui.plates[U].includes(v);return `<button class="chip ${on?'on':''}" data-a="platetog" data-v="${v}" aria-pressed="${on}">${on?ic('check'):''}${v}</button>`}).join('')}</div></div>`},
    {k:'home',i:'home',t:()=>tr('Cosa vedere in Oggi','What to show on Today'),v:()=>Object.values(hs).filter(Boolean).length+'/'+Object.keys(hs).length,
-    body:()=>`<div class="card"><p class="desc">${tr('Tocca per mostrare o nascondere le sezioni della pagina Oggi.','Tap to show or hide the sections of the Today page.')}</p><div class="chips">${stHs('weight',tr('Peso','Weight'))}${stHs('stats',tr('Riepilogo settimana','Week summary'))}${stHs('list',tr('Lista allenamenti','Workout list'))}${M?stHs('banner',tr('Promemoria settimana','Week reminder')):stHs('top',tr('Migliori progressi','Best progress'))}</div></div>`},
+    body:()=>`<div class="card"><p class="desc">${tr('Tocca per mostrare o nascondere le sezioni della pagina Oggi.','Tap to show or hide the sections of the Today page.')}</p><div class="chips">${stHs('weight',tr('Peso','Weight'))}${stHs('stats',tr('Riepilogo settimana','Week summary'))}${stHs('list',tr('Lista allenamenti','Workout list'))}${M?stHs('banner',tr('Promemoria settimana','Week reminder')):''}</div></div>`},
    {k:'groups',i:'grid',t:()=>tr('Gruppi muscolari','Muscle groups'),v:()=>String(S.g.length),
     body:()=>`<div class="card"><p class="desc">${tr('Usa la matita per cambiare il nome: lo vedrai negli esercizi, nei progressi e nei grafici.','Use the pencil to rename: you will see it in exercises, progress and charts.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico" data-a="renameg" data-g="${esc(g)}" aria-label="${tr('Rinomina','Rename')} ${esc(g)}">${ic('edit')}</button><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
      <div class="add-line"><input type="text" id="ng" placeholder="${tr('Nuovo gruppo muscolare','New muscle group')}" autocomplete="off"><button class="btn-gold" data-a="addg">${ic('plus')}${tr('Aggiungi','Add')}</button></div></div>`},
@@ -858,10 +854,7 @@ const weekendNow=()=>{const d=new Date().getDay();return d==0||d==6};
 function weekCloseCard(){
   if(CTX.mode!='self'||!S.days.length)return '';
   const we=weekendNow();
-  return `<div class="card wkc ${we?'now':''}"><div class="wkc-h">${ic('flag')}<b>${tr('Fine settimana','End of the week')}</b>${we?`<em>${tr('È il momento','It is time')}</em>`:''}</div>
-   <p>${tr('Da fare <b>solo a fine settimana</b>, quando hai finito tutti gli allenamenti. I risultati vanno nello storico e i valori attuali diventano "la volta scorsa".','To do <b>only at the end of the week</b>, once all workouts are done. Results go to history and current values become "last time".')}</p>
-   <button class="${we?'btn-gold':'btn-ghost'} block" data-a="${isM()?'maintclose':'rollnow'}">${ic('flag')}${tr('Chiudi la settimana','Close the week')}</button>
-   ${we?'':`<small>${tr('Oggi non è fine settimana: usalo solo se ti serve davvero.','Today is not the weekend: use it only if you really need to.')}</small>`}</div>`}
+  return `<div class="card wkc ${we?'now':''}"><div class="wkc-row">${ic('flag')}<div class="wkc-t"><b>${tr('Fine settimana','End of the week')}</b><span>${tr('Da fare <b>solo a fine settimana</b>, a tutti gli allenamenti finiti.','To do <b>only at the end of the week</b>, once all workouts are done.')}</span></div><button class="${we?'btn-gold':'btn-ghost'} sm" data-a="${isM()?'maintclose':'rollnow'}">${tr('Chiudi','Close')}</button></div></div>`}
 const weekWarn=()=>weekendNow()?'':`<p class="desc" style="margin:10px 0 0;color:var(--bad);font-weight:700">${tr('Attenzione: oggi non è fine settimana. Chiudila solo se hai davvero finito.','Careful: today is not the weekend. Close it only if you are really done.')}</p>`;
 const maintBanner=()=>{if(!isM()||!S.days.length||!S.ui.hs.banner)return false;const n=new Date(),h=n.getHours();return n.getDay()===0&&h>=14&&h<20&&S.mc!==dkey()};
 async function syncReminder(){
