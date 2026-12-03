@@ -1353,3 +1353,12 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 @keyframes nextDriftB{0%{transform:translate3d(8%,5%,0) rotate(0deg) scale(1.12)}100%{transform:translate3d(-9%,-8%,0) rotate(-20deg) scale(1)}}
 @media(prefers-reduced-motion:reduce){.widget-card[data-widget="next"]::before,.widget-card[data-widget="next"]::after{animation:none;opacity:.5}}
 :root[data-motion=reduced] .widget-card[data-widget="next"]::before,:root[data-motion=reduced] .widget-card[data-widget="next"]::after{animation:none;opacity:.5}
+
+/* ---- v3.9.5: completamento nella sezione Allenamenti (percentuale + barra, diverso dall'anello di Home) ---- */
+.wk-cmp{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:var(--surface-2)}
+.wk-cmp-pct{flex:none;min-width:58px;font-size:26px;line-height:1;font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--ink)}
+.wk-cmp-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.wk-cmp-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--muted) 28%,transparent);overflow:hidden}
+.wk-cmp-bar i{display:block;height:100%;border-radius:99px;background:var(--theme-gradient);transition:width .4s ease}
+.wk-cmp small{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.wk-cmp.full .wk-cmp-pct{color:var(--accent)}
