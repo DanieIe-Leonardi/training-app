@@ -474,7 +474,7 @@ test('Home: streak animata apre Progress direttamente sulla spiegazione della st
   assert.ok(flame, 'la fiammella è visibile nella testata Home');
   assert.match(flame.textContent, /0/);
   assert.ok(flame.querySelector('svg'), 'icona SVG, niente emoji');
-  assert.doesNotMatch(t.doc.querySelector('.stats').textContent, /Miglioramento|Serie registrate|Set logged/i);
+  assert.doesNotMatch(t.doc.getElementById('view').textContent, /Miglioramento|Serie registrate|Set logged/i);
   assert.doesNotMatch(t.doc.querySelector('.now-meta').textContent, /serie registrate|sets logged/i);
   assert.equal(t.doc.querySelector('.streak'), null, 'i dettagli della costanza non duplicano la fiammella in Home');
   flame.click();
