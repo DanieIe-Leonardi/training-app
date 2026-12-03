@@ -1136,8 +1136,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--muted);outline:none;b
 .legend{font-size:11px}
 .legend i{background:color-mix(in srgb,var(--hero-ink) 52%,transparent)!important}
 .streak-home{background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:none;border-radius:10px;font-size:12px;padding:5px 9px}
-.streak-flame{font-size:0;animation:none}
-.streak-flame svg{width:15px;height:15px}
+.streak-flame{font-size:17px;animation:streakFlame 4.2s ease-in-out infinite}
 
 /* Dashboard */
 .bento{gap:12px;margin:15px 0 20px}
