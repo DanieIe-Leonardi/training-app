@@ -2,7 +2,7 @@
   "appId": "it.training.app",
   "appName": "Training",
   "webDir": "www",
-  "backgroundColor": "#0C0D18",
+  "backgroundColor": "#0B0D11",
   "android": {
     "webContentsDebuggingEnabled": false,
     "allowMixedContent": false
@@ -10,12 +10,12 @@
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 400,
-      "backgroundColor": "#0C0D18",
+      "backgroundColor": "#0B0D11",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0C0D18",
+      "backgroundColor": "#0B0D11",
       "overlaysWebView": false
     },
     "Keyboard": {
