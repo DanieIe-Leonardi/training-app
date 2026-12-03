@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<script>(function(){try{var r=document.documentElement,t=localStorage.getItem('tr_theme');if(t&&t!=='auto')r.setAttribute('data-theme',t);if(window.AndroidTheme){r.setAttribute('data-sys',AndroidTheme.isDark()?'dark':'light');r.setAttribute('data-apk','1');}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="format-detection" content="telephone=no" />
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)" />
+<title>Training</title>
+<link rel="stylesheet" href="app.css" />
+</head>
+<body>
+<div id="app">
+  <nav class="nav" aria-label="Navigazione" id="nav"></nav>
+  <main class="main" id="view"></main>
+  <button class="fab" id="fab" type="button" data-a="newday" aria-label="Nuovo allenamento" hidden></button>
+  <div class="rest hidden" id="rest"></div>
+  <div class="onb hidden" id="onb"></div>
+  <div class="onb hidden" id="auth"></div>
+  <div id="sheet-root"></div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="config.js"></script>
+<script src="cap.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
