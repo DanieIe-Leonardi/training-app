@@ -159,6 +159,7 @@ const P={
  redo:'<path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>',close:'<path d="M6 6l12 12M18 6L6 18"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
  paste:'<path d="M9 4h6v3H9zM7 5.5H5.5A1.5 1.5 0 0 0 4 7v12a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19V7a1.5 1.5 0 0 0-1.5-1.5H17"/><path d="M8 12h8M8 16h5"/>',
+ barbell:'<path d="M2 12h20M5 7.5v9M8 5.5v13M16 5.5v13M19 7.5v9"/>',car:'<path d="M3.5 15.5v-3l2-4.5h13l2 4.5v3zM3.5 15.5v2M20.5 15.5v2M6 12.5h12"/><circle cx="7.5" cy="15.5" r=".7"/><circle cx="16.5" cy="15.5" r=".7"/>',truck:'<rect x="3" y="5" width="18" height="12" rx="2.5"/><path d="M3 11h18M9 5v6M15 5v6M6.5 17v2M17.5 17v2"/>',plane:'<path d="M21 15l-8-3V6.5a1.5 1.5 0 0 0-3 0V12l-8 3v1.5l8-1.5v3.5l-2 1.5V21l3.5-1 3.5 1v-2l-2-1.5V15l8 1.5z"/>',
  trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8"/>',
  phone:'<rect x="7" y="2.5" width="10" height="19" rx="3"/><path d="M11 18.5h2"/>',
  flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
@@ -315,6 +316,13 @@ function nextDay(){
 }
 function setVol(a){if(!a||a[0]==null||a[1]==null)return 0;return Math.max(0,(+a[0]||0)*(+a[1]||0))+Math.max(0,(+a[3]||0)*(+a[4]||0))}
 function weekLift(){return S.days.reduce((a,d)=>a+d.e.reduce((b,e)=>b+e.s.reduce((c,x)=>c+setVol(x.c),0),0),0)}
+const LIFT_TIERS=[
+ {at:0,i:'dumb',r:20,it:'manubri da 20 kg',en:'20 kg dumbbells'},
+ {at:500,i:'barbell',r:100,it:'bilancieri da 100 kg',en:'100 kg barbells'},
+ {at:3000,i:'car',r:1500,it:'auto',en:'cars'},
+ {at:30000,i:'truck',r:12000,it:'autobus',en:'buses'},
+ {at:200000,i:'plane',r:80000,it:'aerei di linea',en:'airliners'}];
+const liftTier=kg=>{let t=LIFT_TIERS[0];LIFT_TIERS.forEach(x=>{if(kg>=x.at)t=x});return t};
 const totalLifted=()=>Math.round(((+S.lift||0)+weekLift())*10)/10;
 function closeWeek(){
   S.lift=Math.round(((+S.lift||0)+weekLift())*10)/10;
@@ -490,7 +498,10 @@ function widgetBody(id){
     case'exerciseCount':{const count=S.days.reduce((a,d)=>a+d.e.length,0);return `<div class="metric-big">${count}</div><p>${tr('esercizi nelle tue schede','exercises in your plans')}</p>`}
     case'muscleFocus':{const x=muscleFocus();return x?`<div class="metric-big small">${esc(x[0])}</div><p>${x[1]} ${tr('esercizi dedicati','targeted exercises')}</p>`:`<div class="metric-empty">${tr('Aggiungi esercizi per vedere il focus','Add exercises to see your focus')}</div>`}
     case'weeklyActivity':return `<div class="activity-days">${weekDayTicks()}</div><p>${tr('Giorni con almeno una serie registrata','Days with at least one set logged')}</p><small>${tr('Settimana da lunedì a domenica','Monday to Sunday')}</small>`;
-    case'liftedTotal':{const kg=totalLifted(),v=Math.round(toU(kg)),txt=v.toLocaleString(loc());return kg>0?`<div class="metric-big"${txt.length>8?' style="font-size:calc(var(--cell)*.28)"':''}>${txt}<small> ${uL()}</small></div><p>${tr('sollevati in totale','lifted in total')}${uL()=='kg'&&kg>=1000?' · '+fmt(Math.round(kg/100)/10)+' t':''}</p>`:`<div class="metric-empty">${tr('Registra una serie per iniziare','Log a set to get started')}</div>`}
+    case'liftedTotal':{const kg=totalLifted(),v=Math.round(toU(kg)),txt=v.toLocaleString(loc());
+      if(!(kg>0))return `<div class="lift-widget"><span class="lift-ico">${ic('dumb')}</span><div class="metric-empty">${tr('Registra una serie per iniziare','Log a set to get started')}</div></div>`;
+      const t=liftTier(kg),ni=LIFT_TIERS[LIFT_TIERS.indexOf(t)+1],n=kg/t.r,nn=n<10?fmt(Math.round(n*10)/10):Math.round(n).toLocaleString(loc()),pr=ni?Math.max(0,Math.min(100,100*(kg-t.at)/(ni.at-t.at))):100;
+      return `<div class="lift-widget"><span class="lift-ico" key="${t.i}">${ic(t.i)}</span><div class="lift-num"><b${txt.length>7?' style="font-size:calc(var(--cell)*.28)"':''}>${txt}</b><small>${uL()}</small></div></div><p class="lift-eq">≈ ${nn} ${L()=='en'?t.en:t.it}</p><div class="widget-track"><i style="width:${pr}%"></i></div>`}
     case'bestSet':{const x=bestLoadedSet();return x?`<div class="metric-big">${fmt(toU(x.w))}<small> ${uL()}</small></div><b class="widget-strong">${esc(x.e.n)}</b><p>${x.r||0} ${tr('ripetizioni nella serie migliore','reps in the best set')}</p>`:`<div class="metric-empty">${tr('Registra una serie per iniziare','Log a set to get started')}</div>`}
   }
   return '';

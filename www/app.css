@@ -1362,3 +1362,21 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .wk-cmp-bar i{display:block;height:100%;border-radius:99px;background:var(--theme-gradient);transition:width .4s ease}
 .wk-cmp small{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .wk-cmp.full .wk-cmp-pct{color:var(--accent)}
+
+/* ---- v3.9.6: Total lifted con icona adattiva ---- */
+.lift-widget{display:flex;align-items:center;gap:calc(var(--cell)*.14);min-width:0}
+.lift-ico{flex:none;width:calc(var(--cell)*.62);height:calc(var(--cell)*.62);border-radius:calc(var(--cell)*.2);display:grid;place-items:center;background:var(--theme-gradient);color:#fff}
+.lift-ico svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lift-num{min-width:0;display:flex;flex-direction:column}
+.lift-num b{font-size:calc(var(--cell)*.34);line-height:1;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lift-num small{font-size:var(--fs-s);font-weight:700;color:var(--muted)}
+.lift-eq{margin-top:calc(var(--cell)*.1)!important}
+
+/* ---- v3.9.6: colori app: tasselli rettangolari quasi a contatto ---- */
+.pgrid{grid-template-columns:repeat(4,1fr);gap:6px;justify-items:stretch}
+.pgrid .pdot{width:100%;height:calc(var(--pdot-h,54px));display:block;padding:0;border-radius:14px}
+.pgrid .pdot i{position:absolute;inset:0;width:auto;height:auto;border-radius:14px}
+.pgrid .pdot svg{display:none}
+.pgrid .pdot::after{content:"";position:absolute;inset:0;border-radius:14px;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.28);opacity:0;transform:scale(.94);transition:opacity .2s,transform .25s var(--spring);pointer-events:none}
+.pgrid .pdot.on::after{opacity:1;transform:scale(1)}
+.pgrid .pdot.pcus:not(.set) i{background:linear-gradient(120deg,#FF5A5F,#FFB84D,#F2E94E,#4ADE80,#38BDF8,#818CF8,#E879F9)}
