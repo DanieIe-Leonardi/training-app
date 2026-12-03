@@ -1753,7 +1753,7 @@ function sortDrop(cancel){
   const s=SRT.on;if(!s||s.ending)return;s.ending=true;cancelAnimationFrame(s.raf);
   const d=s.from,j=cancel?d:s.cur,lay=cancel?sortLayout(s,d):s.lay,el=s.items[d];
   if(s.c.kind=='home'){
-    SRT.swallow=Date.now()+300;
+    SRT.swallow=Date.now()+1200;
     s.items.forEach(x=>{x.style.transform='';x.classList.remove('srt-item','srt-lift','srt-drop','srt-settle','srt-target')});
     document.body.classList.remove('srt-body');SRT.on=null;
     if(!cancel&&j!=d)sortCommit(s,j);else if(SRT.dirty){SRT.dirty=false;render()}
@@ -1762,7 +1762,7 @@ function sortDrop(cancel){
   el.classList.remove('srt-settle');el.classList.add('srt-drop');
   s.items.forEach((x,k)=>{if(k!=d){const o=lay[k];x.style.transform=o.x||o.y?tf(o.x,o.y):''}});
   el.style.transform=tf(lay[d].x,lay[d].y);
-  SRT.swallow=Date.now()+300;
+  SRT.swallow=Date.now()+1200;
   s.fin=()=>{if(SRT.on!==s)return;SRT.on=null;clearTimeout(s.t);
     s.items.forEach(x=>{x.style.transform='';x.classList.remove('srt-item','srt-lift','srt-drop','srt-settle')});
     document.body.classList.remove('srt-body');
