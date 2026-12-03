@@ -712,7 +712,10 @@ function route(){
     requestAnimationFrame(()=>placeNavInd(false));
   }
   v.classList.remove('view-enter');if(!keep){void v.offsetWidth;v.classList.add('view-enter')}
-  const fab=$('fab'),sp=raw.split('/'),coachOn=p=='staff'&&CTX.mode=='coach';fab.hidden=!(p=='home'||p=='workouts'||p=='day'||!p||coachOn);
+  let fab=$('fab');
+  // Il FAB e' previsto nel markup; ricrealo se un vecchio index.html lo omette.
+  if(!fab){fab=document.createElement('button');fab.id='fab';fab.type='button';fab.className='fab';fab.dataset.a='newday';fab.setAttribute('aria-label','Nuovo allenamento');document.getElementById('app').appendChild(fab)}
+  const sp=raw.split('/'),coachOn=p=='staff'&&CTX.mode=='coach';fab.hidden=!(p=='home'||p=='workouts'||p=='day'||!p||coachOn);
   if(p=='day'||(coachOn&&sp.length>3)){fab.dataset.a='newex';delete fab.dataset.e;fab.setAttribute('aria-label','Aggiungi esercizio')}
   else{fab.dataset.a='newday';delete fab.dataset.e;fab.setAttribute('aria-label','Nuovo allenamento')}
   fab.innerHTML=ic('plus');
