@@ -391,9 +391,9 @@ test('scheda: superset, drop set e serie normali si distinguono', async () => {
   assert.ok(!t.doc.querySelector('.ex-tags .tg.dr'), 'nessun badge drop set vicino al gruppo muscolare');
   assert.ok(!t.doc.querySelector('#set_c_1.has-drop'), 'la serie normale no');
   assert.ok(!t.doc.querySelector('.ex-st'), 'nessun tick di completamento esercizio');
-  assert.ok(t.doc.querySelector('#x_c .ex-tools [data-a="dupex"]'), 'copia negli strumenti');
-  assert.ok(t.doc.querySelector('#x_c .ex-tools [data-a="max"]'), 'calcolatore negli strumenti');
-  assert.ok(t.doc.querySelector('#x_c .ex-tools [data-a="editex"]'), 'modifica negli strumenti');
+  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="dupex"]'), 'copia nell’intestazione');
+  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="max"]'), 'calcolatore nell’intestazione');
+  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="editex"]'), 'modifica nell’intestazione');
   assert.ok(t.doc.querySelector('.kinds'), 'legenda dei tre tipi');
   assert.match(t.doc.querySelector('.kinds').textContent, /Serie normale.*Drop set.*Superset/);
   t.close();
