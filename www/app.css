@@ -1334,19 +1334,22 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .card .grp .track i{background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
 .ex-tags .tg i{display:none}
 
-/* ---- v3.9.3: sfondo animato del widget "Prossimo allenamento" ---- */
+/* ---- v3.9.4: sfondo del widget "Prossimo allenamento": dissolvenza in movimento ---- */
 .widget-card[data-widget="next"]{isolation:isolate;
   background:var(--theme-gradient);
-  background:radial-gradient(130% 120% at 55% 40%,color-mix(in srgb,var(--hero) 62%,var(--hero-2)) 0%,var(--hero) 58%,color-mix(in srgb,var(--hero) 40%,#000) 100%)}
-.widget-card[data-widget="next"]::before,.widget-card[data-widget="next"]::after{content:"";position:absolute;z-index:-1;pointer-events:none;will-change:transform}
-.widget-card[data-widget="next"]::before{inset:-35%;
-  background:radial-gradient(38% 34% at 28% 30%,var(--hero-2) 0%,transparent 72%),radial-gradient(34% 42% at 74% 66%,var(--hero-2) 0%,transparent 70%),radial-gradient(22% 28% at 60% 18%,var(--hero-2) 0%,transparent 72%);
-  opacity:.62;filter:blur(20px);animation:nextFlowA 17s ease-in-out infinite alternate}
-.widget-card[data-widget="next"]::after{inset:-30%;
-  background:radial-gradient(30% 40% at 14% 78%,rgba(0,0,0,.55) 0%,transparent 72%),radial-gradient(36% 30% at 86% 16%,rgba(0,0,0,.4) 0%,transparent 70%),radial-gradient(26% 20% at 48% 52%,rgba(255,255,255,.14) 0%,transparent 70%);
-  filter:blur(16px);animation:nextFlowB 23s ease-in-out infinite alternate}
+  background:radial-gradient(130% 120% at 50% 45%,color-mix(in srgb,var(--hero) 70%,var(--hero-2)) 0%,var(--hero) 60%,color-mix(in srgb,var(--hero) 45%,#000) 100%)}
+.widget-card[data-widget="next"]::before,.widget-card[data-widget="next"]::after{content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none;will-change:transform,opacity;filter:blur(22px);opacity:0}
+/* strato A: chiazze di luce in un punto */
+.widget-card[data-widget="next"]::before{
+  background:radial-gradient(38% 34% at 25% 28%,var(--hero-2) 0%,transparent 72%),radial-gradient(32% 40% at 78% 70%,var(--hero-2) 0%,transparent 70%),radial-gradient(24% 20% at 55% 12%,rgba(255,255,255,.35) 0%,transparent 72%),radial-gradient(30% 36% at 12% 85%,rgba(0,0,0,.5) 0%,transparent 72%);
+  animation:nextFade 14s ease-in-out infinite,nextDriftA 21s ease-in-out infinite alternate}
+/* strato B: chiazze in posizioni diverse, sfasato di mezzo ciclo: quando uno svanisce l'altro appare */
+.widget-card[data-widget="next"]::after{
+  background:radial-gradient(34% 40% at 74% 24%,var(--hero-2) 0%,transparent 72%),radial-gradient(40% 32% at 22% 68%,var(--hero-2) 0%,transparent 70%),radial-gradient(22% 26% at 46% 55%,rgba(255,255,255,.3) 0%,transparent 72%),radial-gradient(34% 30% at 90% 92%,rgba(0,0,0,.5) 0%,transparent 72%);
+  animation:nextFade 14s ease-in-out -7s infinite,nextDriftB 26s ease-in-out infinite alternate}
 .widget-card[data-widget="next"] .widget-body{position:relative;z-index:1}
-@keyframes nextFlowA{0%{transform:translate3d(-7%,-5%,0) rotate(0deg) scale(1)}50%{transform:translate3d(8%,6%,0) rotate(14deg) scale(1.14)}100%{transform:translate3d(-3%,9%,0) rotate(-9deg) scale(1.06)}}
-@keyframes nextFlowB{0%{transform:translate3d(6%,4%,0) rotate(0deg) scale(1.05)}50%{transform:translate3d(-8%,-3%,0) rotate(-16deg) scale(1.15)}100%{transform:translate3d(4%,-8%,0) rotate(10deg) scale(1)}}
-@media(prefers-reduced-motion:reduce){.widget-card[data-widget="next"]::before,.widget-card[data-widget="next"]::after{animation:none}}
-:root[data-motion=reduced] .widget-card[data-widget="next"]::before,:root[data-motion=reduced] .widget-card[data-widget="next"]::after{animation:none}
+@keyframes nextFade{0%,100%{opacity:0}50%{opacity:.9}}
+@keyframes nextDriftA{0%{transform:translate3d(-8%,-6%,0) rotate(0deg) scale(1)}100%{transform:translate3d(9%,8%,0) rotate(18deg) scale(1.16)}}
+@keyframes nextDriftB{0%{transform:translate3d(8%,5%,0) rotate(0deg) scale(1.12)}100%{transform:translate3d(-9%,-8%,0) rotate(-20deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){.widget-card[data-widget="next"]::before,.widget-card[data-widget="next"]::after{animation:none;opacity:.5}}
+:root[data-motion=reduced] .widget-card[data-widget="next"]::before,:root[data-motion=reduced] .widget-card[data-widget="next"]::after{animation:none;opacity:.5}
