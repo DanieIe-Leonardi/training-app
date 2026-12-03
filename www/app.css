@@ -937,3 +937,118 @@ body.kb .toast{bottom:20px}
 .set-h .mini.rt{min-width:42px;height:38px}
 .set-h .bd{width:32px;height:32px}
 .set-ok{padding:3px 8px}
+
+/* =====================================================================
+   v6 - movimento morbido, niente sovrapposizioni, scheda esercizio in un solo colore
+   Strato finale: sovrascrive i livelli precedenti senza toccare la logica.
+   ===================================================================== */
+:root{
+  --ease:cubic-bezier(.22,1,.36,1);
+  --d-fast:.16s;--d-med:.3s;--d-slow:.42s;
+  --fab-b:calc(78px + env(safe-area-inset-bottom));
+  --rest-h:84px;
+}
+
+/* ---- Movimento: una sola curva, durate coerenti, solo transform/opacity ---- */
+button,.row,.wk,.menu-row{transition:transform var(--d-med) var(--ease),background-color var(--d-fast) ease,border-color var(--d-fast) ease,color var(--d-fast) ease,opacity var(--d-fast) ease,box-shadow var(--d-med) var(--ease)}
+button:active{transition-duration:.1s}
+button:active:not(.nav-item):not(.fab){transform:scale(.97)}
+@keyframes rise{from{opacity:0;transform:translate3d(0,8px,0)}}
+.view-enter>*{animation:rise .34s var(--ease) backwards}
+.view-enter>:nth-child(n){animation-delay:0s}
+.view-enter .grp .track i,.view-enter .wkrow .track i,.view-enter .stack i,.view-enter .prog i{animation:grow .6s var(--ease) .06s backwards}
+.view-enter .ring circle:nth-of-type(2){animation:ringIn .7s var(--ease) .06s backwards}
+.modal{animation:fadeIn .26s ease both}
+.sheet{animation:sheetIn .38s var(--ease) both}
+.modal.out{animation:fadeOut .24s ease both}
+.modal.out .sheet{animation:sheetOut .26s cubic-bezier(.4,0,.8,.3) both}
+.rest{animation:restIn .34s var(--ease)}
+.toast{transition:opacity .24s ease,transform .36s var(--ease)}
+.nav-ind{transition:transform .42s var(--ease)}
+.nav-ind.nt{transition:none}
+.nav-item,.nav-item svg,.nav-item span{transition-duration:.28s}
+.fab{transition:transform var(--d-slow) var(--ease),opacity .24s ease,box-shadow var(--d-med) var(--ease)}
+.fab.away{transform:translate3d(0,22px,0) scale(.82);opacity:0;pointer-events:none}
+@keyframes savedPop{0%{transform:scale(1)}45%{transform:scale(1.04)}100%{transform:scale(1)}}
+.saved{transition:background-color .3s ease,color .3s ease}
+
+/* esercizio che si apre: l'altezza scorre, il contenuto appare dopo senza salti */
+.ex-body{transition:grid-template-rows var(--d-slow) var(--ease)}
+.ex-in,.ex.open .ex-in{padding:0 14px}
+.ex-in::after{content:"";display:block;height:14px}
+.ex-in{opacity:0;transition:opacity .2s ease,visibility 0s var(--d-slow)}
+.ex.open .ex-in{opacity:1;transition:opacity .32s ease .08s,visibility 0s}
+.ex-chev svg{transition:transform var(--d-slow) var(--ease)}
+.xpips em{transition:background-color .32s var(--ease),transform .32s var(--ease)}
+.xpips em.on{background:var(--accent);transform:scaleY(1.15)}
+.set{transition:background-color .3s ease,box-shadow .3s ease,border-color .3s ease}
+.srt-on .ex .ex-in{opacity:0!important}
+@media(prefers-reduced-motion:reduce){.fab.away{transform:none}.view-enter>*{animation:none}}
+
+/* ---- Scheda dell'allenamento: stessa testata da chiusa e da aperta, un solo colore ---- */
+.ex{border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--accent) 36%,var(--line));border-radius:22px;overflow:hidden;box-shadow:none}
+.ex.flow-cur,.ex.flow-start,.ex.flow-next{border-left-color:var(--accent)}
+.ex-h{padding:6px 6px 6px 0}
+.ex-tg{padding:12px 0 12px 16px}
+.ex-tg .ex-t>b{display:-webkit-box;white-space:normal;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;line-height:1.25}
+.ex.open .ex-sum{display:block!important}
+.ex-sum{white-space:normal;overflow:hidden;text-overflow:ellipsis}
+.ex-head-actions .ico{width:31px}
+@media(max-width:380px){.ex-head-actions .ico{width:28px}.ex-chev{width:26px}}
+.ex-tools{margin:2px 0 10px}
+.ex-tools:empty{display:none}
+.ex-tools .chip{padding:7px 12px;font-size:13px}
+.ex-tools .chip svg{width:16px;height:16px}
+.ex-tags .tg i{background:var(--accent)}
+.set.done{background:color-mix(in srgb,var(--accent-soft) 65%,var(--surface))}
+.set-ok{background:var(--accent);color:var(--accent-ink)}
+.saved.ok{color:var(--accent);background:var(--accent-soft)}
+/* legenda: i tre tipi si riconoscono dalla forma, non dal colore */
+.kinds{margin:0 2px 14px}
+.kinds i{width:14px;height:14px;border-radius:4px;background:var(--surface-2)}
+.kinds .kn{box-shadow:inset 0 0 0 1.5px var(--line)}
+.kinds .kd{background:var(--surface-2);box-shadow:inset 3px 0 0 var(--accent),inset 0 0 0 1px var(--line)}
+.kinds .ks{background:var(--surface-2);box-shadow:inset -3px 0 0 var(--accent),inset 0 0 0 1px var(--line)}
+
+/* ---- Niente sovrapposizioni ---- */
+.main{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+@media(max-width:899px){.main{padding-bottom:calc(140px + env(safe-area-inset-bottom))}}
+.savedrow{margin:0 0 10px}
+.hint{margin:0 2px 12px}
+.daybar{margin-bottom:12px}
+.toast{bottom:calc(144px + env(safe-area-inset-bottom))}
+body:has(#rest:not(.hidden)) .fab{bottom:calc(var(--fab-b) + var(--rest-h))}
+body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe-area-inset-bottom))}
+.fab{transition-property:transform,opacity,box-shadow,bottom}
+.page-head .hd,.page-head>div{min-width:0}
+.page-head h1,.top h1{overflow-wrap:anywhere}
+.home-greeting h1{min-width:0;flex:1 1 auto}
+.top .saved{max-width:100%}
+@media(min-width:900px){
+  .toast{bottom:28px}
+  body:has(#rest:not(.hidden)) .toast{bottom:96px}
+  body:has(#rest:not(.hidden)) .fab{bottom:96px}
+}
+
+/* ---- Fiamma della streak: icona SVG ---- */
+.streak-flame{display:inline-flex;font-size:inherit}
+.streak-flame svg{width:19px;height:19px;fill:currentColor;fill-opacity:.22;stroke-width:2.1}
+.streak-explain-flame{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:inherit}
+.streak-explain-flame svg{width:28px;height:28px;fill:currentColor;fill-opacity:.22;stroke-width:2}
+@keyframes streakFlame{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1px) scale(1.05)}}
+
+/* ---- Impostazioni a sezioni ---- */
+.menu{display:flex;flex-direction:column;gap:10px}
+.menu-row{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+.menu-row .mr-i{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.menu-row .mr-t{flex:1;min-width:0}
+.menu-row .mr-t b{display:block;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.menu-row .mr-t small{display:block;margin-top:1px;font-size:13px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-row .mr-c{flex:none;width:20px;height:20px;color:var(--muted)}
+@media(hover:hover){.menu-row:hover{border-color:color-mix(in srgb,var(--accent) 38%,var(--line))}}
+
+/* Home e Allenamenti: stesso colore del tema anche per le righe e i pallini dei gruppi */
+.dots i{background:var(--accent)!important;opacity:.85}
+.row{border-left-color:color-mix(in srgb,var(--accent) 36%,var(--line))}
+.wk{border-top-color:color-mix(in srgb,var(--accent) 36%,var(--line))}
+.wk li i{background:var(--accent)!important;opacity:.85}
