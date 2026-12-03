@@ -46,7 +46,10 @@ const hsl2hex=(h,s,l)=>{h=((+h%360)+360)%360;s=Math.min(100,Math.max(0,+s));l=Ma
 const hex2hsl=x=>{const r=parseInt(x.slice(1,3),16)/255,g=parseInt(x.slice(3,5),16)/255,b=parseInt(x.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,l=(mx+mn)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));h=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[Math.round(h)%360,Math.round(s*100),Math.round(l*100)]};
 const normHex=v=>{v=String(v||'').trim().replace(/^#/,'');if(/^[0-9a-f]{3}$/i.test(v))v=v.replace(/./g,'$&$&');return /^[0-9a-f]{6}$/i.test(v)?'#'+v.toUpperCase():null};
 const defCol=g=>CO[g]||hsl2hex([...String(g)].reduce((a,c)=>a+c.charCodeAt(0)*7,0)%360,70,62);
-const col=g=>(S.gc&&S.gc[g])||defCol(g);
+const GCOL='#8D95A3';
+const col=g=>GCOL;
+/* sfumature di grigio (solo per distinguere le linee del grafico storico) */
+const gShade=g=>`color-mix(in srgb,var(--ink) ${Math.max(35,85-12*Math.max(0,S.g.indexOf(g)))}%,var(--surface))`;
 const hap=ms=>{try{if(S&&S.ui&&S.ui.haptic===0)return;const c=window.__cap,H=c&&c.Haptics;
   if(H){if(ms==='warn')H.notification({type:c.NotificationType.Warning}).catch(()=>{});else if(Array.isArray(ms))H.notification({type:c.NotificationType.Success}).catch(()=>{});else H.impact({style:ms>=20?c.ImpactStyle.Medium:c.ImpactStyle.Light}).catch(()=>{});return}
   navigator.vibrate&&navigator.vibrate(ms==='warn'?[30,40,30]:ms)}catch(e){}};
@@ -199,7 +202,7 @@ const bwOf=e=>e&&e.eq=='bb'&&BWS.includes(+e.bw)?+e.bw:null;
 const gsOf=(e,all)=>{let a=Array.isArray(e.gs)?e.gs.map(String):[];if(!a.length&&e.g)a=[String(e.g)];a=a.filter((x,i)=>x&&a.indexOf(x)==i);if(!a.length&&all&&all[0])a=[all[0]];return a};
 const exG=e=>e.gs&&e.gs.length?e.gs:(e.g?[e.g]:[]);
 const WIDGET_SIZES=['4x1','4x2','4x3','4x4','3x4','2x4','1x4','3x1','3x2','3x3','2x1','2x2','1x1','1x2','1x3','2x3'];
-const WIDGET_ALLOWED={hydration:['3x2','2x2'],streak:['3x2','2x2'],weight:['3x2','2x2'],pr:['3x2','2x2'],rest:['3x4'],workoutTimer:['2x4','1x4'],weeklyGoal:['3x2','2x2'],liftedTotal:['2x2','3x2','4x2','2x1','4x1']};
+const WIDGET_ALLOWED={hydration:['3x2','2x2'],weeklyGoal:['2x2'],streak:['2x2'],rest:['4x3'],weight:['2x2'],pr:['2x2'],workoutTimer:['2x2'],trainingDays:['2x2'],strengthTrend:['2x2'],totalSets:['2x2'],liftedTotal:['2x2']};
 const widgetSizesOf=id=>WIDGET_ALLOWED[id]||WIDGET_SIZES;
 const WIDGET_DEFAULT_HIDDEN=['totalSets','trainingDays','strengthTrend','currentWorkout','exerciseCount','muscleFocus','weeklyActivity','bestSet'];
 const WIDGET_ORDER=['hydration','streak','weight','pr','rest','workoutTimer','weeklyGoal','liftedTotal','totalSets','trainingDays','strengthTrend','currentWorkout','exerciseCount','muscleFocus','weeklyActivity','bestSet'];
@@ -209,8 +212,8 @@ const WIDGET_META={
  streak:{it:'Streak attiva',en:'Active streak',icon:'flame',size:'2x2'},
  weight:{it:'Peso corporeo',en:'Body weight',icon:'scale',size:'2x2'},
  pr:{it:'PR tracker',en:'PR tracker',icon:'trophy',size:'2x2'},
- rest:{it:'Rest timer',en:'Rest timer',icon:'timer',size:'3x4'},
- workoutTimer:{it:'Workout timer',en:'Workout timer',icon:'timer',size:'2x4'},
+ rest:{it:'Rest timer',en:'Rest timer',icon:'timer',size:'4x3'},
+ workoutTimer:{it:'Workout timer',en:'Workout timer',icon:'timer',size:'2x2'},
  weeklyGoal:{it:'Obiettivo settimanale',en:'Weekly goal',icon:'target',size:'2x2'},
  liftedTotal:{it:'Chili sollevati',en:'Total lifted',icon:'dumb',size:'2x2'},
  totalSets:{it:'Serie completate',en:'Sets completed',icon:'check',size:'2x2'},
@@ -718,8 +721,8 @@ function viewProgress(){
   }else{
     if(!H.length)h+=`<div class="empty"><div class="ico acc">${ic('chart')}</div><p>${tr('Lo storico si riempie ogni domenica alle 10:00, quando la settimana viene chiusa.<br>Puoi chiuderla anche a mano da Home o Impostazioni.','History fills up every Sunday at 10:00, when the week is closed.<br>You can also close it manually from Home or Settings.')}</p></div>`;
     else{
-      const opts=['AVG',...S.g],ser=opts.filter(g=>V.h.includes(g)).map(g=>g=='AVG'?{c:'var(--accent)',v:H.map(x=>avgp(x.v)),area:true}:{c:col(g),v:H.map(x=>x.v[g]==null?null:x.v[g])});
-      h+=`<div class="card"><h4>${tr('Andamento','Trend')}</h4><p class="desc">${M?tr('Serie completate, settimana per settimana.','Completed sets, week by week.'):tr('Serie migliorate, settimana per settimana.','Improved sets, week by week.')}</p><div class="chips" style="margin-bottom:10px">`+opts.map(g=>`<button class="chip ${V.h.includes(g)?'on':''}" style="--c:${g=='AVG'?'var(--accent)':col(g)}" data-a="tg" data-g="${esc(g)}"><i></i>${g=='AVG'?tr('Media','Average'):esc(g)}</button>`).join('')+`</div><div class="chart-wrap">${lineChart(ser,H.map(wkLabel))}</div></div>
+      const opts=['AVG',...S.g],ser=opts.filter(g=>V.h.includes(g)).map(g=>g=='AVG'?{c:'var(--accent)',v:H.map(x=>avgp(x.v)),area:true}:{c:gShade(g),v:H.map(x=>x.v[g]==null?null:x.v[g])});
+      h+=`<div class="card"><h4>${tr('Andamento','Trend')}</h4><p class="desc">${M?tr('Serie completate, settimana per settimana.','Completed sets, week by week.'):tr('Serie migliorate, settimana per settimana.','Improved sets, week by week.')}</p><div class="chips" style="margin-bottom:10px">`+opts.map(g=>`<button class="chip ${V.h.includes(g)?'on':''}" style="--c:${g=='AVG'?'var(--accent)':gShade(g)}" data-a="tg" data-g="${esc(g)}"><i></i>${g=='AVG'?tr('Media','Average'):esc(g)}</button>`).join('')+`</div><div class="chart-wrap">${lineChart(ser,H.map(wkLabel))}</div></div>
       ${whyCard(histWhy())}
       <div class="card"><h4>${tr('Settimane chiuse','Closed weeks')}</h4>`+H.slice().reverse().map(x=>{const v=avgp(x.v);return `<div class="wkrow"><div class="t"><b>${tr('Settimana','Week')} ${x.n}</b><span>${wkLabel(x)}</span></div><div class="track"><i style="width:${v||0}%"></i></div><b class="v">${pct(v)}</b></div>`}).join('')+`</div>`;
     }
@@ -780,7 +783,7 @@ function viewSettingsBase(){
   <div class="card"><h4>${tr('Notifiche','Notifications')}</h4><p class="desc">${tr('Il promemoria "Termina la settimana" vale solo per la scheda Mantenimento e arriva la domenica pomeriggio.','The "End the week" reminder only applies to the Maintenance plan and arrives on Sunday afternoon.')}</p><div class="chips">${tu('maint',tr('Promemoria Mantenimento','Maintenance reminder'))}</div><div class="opt-row" style="margin-top:12px"><span>${tr('Orario','Time')}</span>${sg('mh',['14:00','14:30','16:00','18:00'].map(x=>[x,x]),S.ui.mh)}</div></div>
   `;
   C.groups=`
-  <div class="card"><h4>${tr('Gruppi muscolari','Muscle groups')}</h4><p class="desc">${tr('Tocca il colore per sceglierne uno tuo, la matita per cambiare il nome: lo vedrai negli esercizi, nei progressi e nei grafici.','Tap a color to pick your own, the pencil to rename: you will see it in exercises, progress and charts.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><button class="swatch" style="--c:${col(g)}" data-a="pickcol" data-g="${esc(g)}" aria-label="${esc(g)}"></button><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico" data-a="renameg" data-g="${esc(g)}" aria-label="${tr('Rinomina','Rename')} ${esc(g)}">${ic('edit')}</button><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
+  <div class="card"><h4>${tr('Gruppi muscolari','Muscle groups')}</h4><p class="desc">${tr('Usa la matita per cambiare il nome di un gruppo o il cestino per eliminarlo.','Use the pencil to rename a group or the bin to delete it.')}</p><div class="glist">${S.g.map(g=>{const n=S.days.reduce((a,d)=>a+d.e.filter(e=>e.g==g).length,0);return `<div class="gitem"><div class="gname">${esc(g)}<small>${n} ${pl(n,'esercizio','esercizi','exercise','exercises')}</small></div><button class="ico" data-a="renameg" data-g="${esc(g)}" aria-label="${tr('Rinomina','Rename')} ${esc(g)}">${ic('edit')}</button><button class="ico del" data-a="delg" data-g="${esc(g)}" aria-label="${tr('Elimina','Delete')} ${esc(g)}">${ic('trash')}</button></div>`}).join('')}</div>
    <div class="add-line"><input type="text" id="ng" placeholder="${tr('Nuovo gruppo muscolare','New muscle group')}" autocomplete="off"><button class="btn-gold" data-a="addg">${ic('plus')}${tr('Aggiungi','Add')}</button></div></div>
   `;
   C.week=`
@@ -2004,7 +2007,7 @@ const eqHtml=()=>`<div class="chips">${['db','bb','cab','none'].map(k=>`<button 
 function exForm(E){
   XF={gs:E?exG(E).slice():[S.g[0]||''],eq:E?(E.eq||''):'',bw:E?(E.bw||null):null,n:E?E.s.length:3};const M=isM();
   sheet(E?tr('Modifica esercizio','Edit exercise'):tr('Nuovo esercizio','New exercise'),`<div class="fg"><label for="f-n">${tr('Nome','Name')}</label><input type="text" id="f-n" maxlength="60" enterkeyhint="done" placeholder="${tr('es. Panca piana','e.g. Bench press')}" value="${E?esc(E.n):''}" autocomplete="off"></div>
-   <div class="fg"><span class="lbl">${tr('Gruppi muscolari','Muscle groups')}</span><div class="chips" id="f-g">${S.g.map(g=>`<button type="button" class="chip ${XF.gs.includes(g)?'on':''}" style="--c:${col(g)}" data-a="pickg" data-g="${esc(g)}" aria-pressed="${XF.gs.includes(g)}"><i></i>${esc(g)}</button>`).join('')}</div><p class="desc" style="margin:8px 0 0">${tr('Puoi sceglierne più di uno. Il primo che selezioni è quello principale (dà il colore); in Progress l\'esercizio conta in tutti.','You can pick more than one. The first one you select is the main one (it sets the colour); in Progress the exercise counts in all of them.')}</p></div>
+   <div class="fg"><span class="lbl">${tr('Gruppi muscolari','Muscle groups')}</span><div class="chips" id="f-g">${S.g.map(g=>`<button type="button" class="chip ${XF.gs.includes(g)?'on':''}" style="--c:${col(g)}" data-a="pickg" data-g="${esc(g)}" aria-pressed="${XF.gs.includes(g)}"><i></i>${esc(g)}</button>`).join('')}</div><p class="desc" style="margin:8px 0 0">${tr('Puoi sceglierne più di uno. Il primo che selezioni è quello principale; in Progress l\'esercizio conta in tutti.','You can pick more than one. The first one you select is the main one; in Progress the exercise counts in all of them.')}</p></div>
    <div class="fg"><span class="lbl">${tr('Attrezzo','Equipment')}</span><div id="f-eq">${eqHtml()}</div></div>
    <div class="fg"><label for="f-note">${tr('Note aggiuntive','Additional notes')}</label><textarea id="f-note" class="note-in" maxlength="200" rows="3" placeholder="${tr('es. discesa lenta, presa stretta, pausa in basso…','e.g. slow negative, close grip, pause at the bottom…')}" autocomplete="off">${E?esc(E.note):''}</textarea></div>
    ${E&&!M?'':`<div class="fg"><span class="lbl">${tr('Numero di serie','Number of sets')}</span><div class="stepper"><button class="ico" data-a="nm" aria-label="-">${ic('minus')}</button><b id="f-ns">${XF.n}</b><button class="ico" data-a="np" aria-label="+">${ic('plus')}</button></div></div>`}
