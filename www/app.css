@@ -105,13 +105,13 @@ body.kb .toast{bottom:20px}
 .delta{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--muted)}
 .delta svg{width:13px;height:13px;stroke-width:3}
 .delta.up{background:var(--good-soft);color:var(--good)}
-.delta.down{background:var(--bad-soft);color:var(--bad)}
+.delta.down{background:var(--surface-2);color:var(--muted)}
 .now .delta{background:rgba(255,255,255,.16);color:var(--hero-ink)}
 .now .delta.up{background:rgba(125,240,200,.22);color:#9CF5D6}
-.now .delta.down{background:rgba(255,140,150,.22);color:#FFC2C7}
+.now .delta.down{background:rgba(255,255,255,.16);color:var(--hero-ink)}
 .stack{display:flex;height:10px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.14);margin-top:16px;gap:2px}
 .stack i{display:block;height:100%;transform-origin:left center}
-.stack .g{background:#7DF0C8}.stack .b{background:#FF9AA2}.stack .n{background:rgba(255,255,255,.2)}
+.stack .g{background:#7DF0C8}.stack .b{background:rgba(255,255,255,.78)}.stack .n{background:rgba(255,255,255,.2)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:13px;font-weight:600;color:color-mix(in srgb,var(--hero-ink) 82%,transparent)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:9px;height:9px;border-radius:50%}
@@ -149,7 +149,7 @@ svg.i.chev{width:20px;height:20px;color:var(--muted);stroke-width:2.4}
 .pr .t span{font-size:12.5px;color:var(--muted)}
 .rank{flex:none;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;background:var(--good-soft);color:var(--good)}
 .rank svg{width:18px;height:18px;stroke-width:2.6}
-.rank.down{background:var(--bad-soft);color:var(--bad)}
+.rank.down{background:var(--surface-2);color:var(--muted)}
 .rank.flat{background:var(--surface-2);color:var(--muted)}
 
 /* cards */
@@ -204,7 +204,7 @@ svg.i.chev{width:20px;height:20px;color:var(--muted);stroke-width:2.4}
 .bd{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px dashed var(--line);color:transparent;transition:transform .3s cubic-bezier(.2,.9,.3,1.8),background .2s}
 .bd svg{width:17px;height:17px;stroke-width:3}
 .bd.good{background:var(--good);border:0;color:#fff}
-.bd.bad{background:var(--bad-soft);border:0;color:var(--bad)}
+.bd.bad{background:var(--surface-2);border:0;color:var(--muted)}
 .bd.pop{transform:scale(1.35)}
 .g3{display:grid;gap:8px}
 .fld{display:flex;flex-direction:column;gap:3px}
@@ -249,7 +249,7 @@ svg.i.chev{width:20px;height:20px;color:var(--muted);stroke-width:2.4}
 .grp b{width:46px;text-align:right;font-size:14px}
 .grp .dl{width:20px;display:grid;place-items:center}
 .grp .dl svg{width:15px;height:15px;stroke-width:3}
-.dl.up{color:var(--good)}.dl.down{color:var(--bad)}
+.dl.up{color:var(--good)}.dl.down{color:var(--muted)}
 .exr{display:flex;align-items:center;gap:12px;padding:11px 0}
 .exr+.exr{border-top:1px solid var(--line)}
 .exr .t{flex:1;min-width:0}
@@ -257,7 +257,7 @@ svg.i.chev{width:20px;height:20px;color:var(--muted);stroke-width:2.4}
 .exr .t span{font-size:12.5px;color:var(--muted)}
 .pips{display:flex;gap:4px;margin-top:5px}
 .pips i{width:16px;height:6px;border-radius:4px;background:var(--line)}
-.pips i.g{background:var(--good)}.pips i.b{background:var(--bad)}
+.pips i.g{background:var(--good)}.pips i.b{background:var(--muted);background:color-mix(in srgb,var(--muted) 55%,var(--surface))}
 .chart-wrap svg{display:block;width:100%;height:auto}
 .chart-wrap text{fill:var(--muted);font:600 10.5px var(--font)}
 .ln{fill:none;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
@@ -1156,7 +1156,7 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-track.light i{background:#fff}
 
 /* --- lista allenamenti (n x 4) --- */
-.widget-card[data-widget="workouts"] .widget-body{justify-content:flex-start;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.widget-card[data-widget="workouts"] .widget-body{justify-content:flex-start;overflow:hidden}
 .widget-card[data-widget="workouts"] .widget-body::-webkit-scrollbar{display:none}
 .wl-hint{margin:0 0 calc(var(--cell)*.1)!important;font-size:max(10px,calc(var(--cell)*.12));line-height:1.35;gap:6px;color:var(--muted)}
 .wl-hint svg{flex:none;width:calc(var(--cell)*.17);height:calc(var(--cell)*.17);margin-top:1px}
@@ -1303,3 +1303,31 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 
 @media(min-width:900px){.widget-wrap{margin:0}.dashboard-actions,.wkc{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.streak-fire,.fl-i,.widget-editing{animation:none}.widget-card{transition:none}}
+
+
+/* ---- v3.9.2: colori app (2 righe da 4, l'ottavo e' personalizzabile) ---- */
+.pgrid{grid-template-columns:repeat(4,1fr);gap:14px 0}
+.pgrid .pdot{width:46px;height:46px}
+.pgrid .pdot i{width:30px;height:30px}
+.pdot.pcus:not(.set) i{background:conic-gradient(#FF5A5F,#FFB84D,#F2E94E,#4ADE80,#38BDF8,#818CF8,#E879F9,#FF5A5F)}
+.pdot.pcus{cursor:pointer}
+
+/* ---- v3.9.2: rest timer 3x4 ---- */
+.widget-card[data-size="3x4"] .rest-widget{gap:calc(var(--cell)*.16)}
+.widget-card[data-size="3x4"] .rest-dial{width:min(100%,calc(var(--cell)*2.15))}
+.widget-card[data-size="3x4"] .rest-dial>b{font-size:calc(var(--cell)*.52)}
+.widget-card[data-size="3x4"] .rest-controls button{height:calc(var(--cell)*.42);padding:0 calc(var(--cell)*.18);font-size:max(12px,calc(var(--cell)*.16))}
+.widget-card[data-size="3x4"] .rest-controls .skip{padding:0 calc(var(--cell)*.3)}
+.widget-card[data-size="3x4"] .rest-start{font-size:max(13px,calc(var(--cell)*.17))}
+
+/* ---- v3.9.2: workout timer 1x4 / 2x4 (verticale) ---- */
+.widget-card[data-size="1x4"][data-widget="workoutTimer"] .widget-body,.widget-card[data-size="2x4"][data-widget="workoutTimer"] .widget-body{justify-content:center;align-items:center}
+.widget-card[data-size="1x4"] .workout-time,.widget-card[data-size="2x4"] .workout-time{flex-direction:column;justify-content:center;align-items:center;gap:calc(var(--cell)*.22);text-align:center;height:100%}
+.widget-card[data-size="1x4"] .workout-time b{font-size:calc(var(--cell)*.36);line-height:1.12;white-space:pre-line;text-align:center}
+.widget-card[data-size="2x4"] .workout-time b{font-size:calc(var(--cell)*.32)}
+.widget-card[data-size="1x4"] .workout-time span{display:none}
+.widget-card[data-size="2x4"] .workout-time span{display:block;white-space:normal;text-align:center}
+.widget-card[data-size="1x4"] .wt-btns{flex-direction:column}
+.widget-card[data-size="2x4"] .wt-btn{width:calc(var(--cell)*.5);height:calc(var(--cell)*.5)}
+.widget-card[data-size="1x4"][data-widget="workoutTimer"] .widget-title{display:none}
+.widget-card[data-size="1x4"][data-widget="workoutTimer"] .widget-head{justify-content:flex-end}
