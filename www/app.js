@@ -716,7 +716,7 @@ function route(){
   const tab=p=='day'?'workouts':(tabs().some(t=>t[0]==p)?p:'home');
   const nav=$('nav');
   if(!nav.querySelector('.nav-item')){
-    nav.innerHTML=`<div class="nav-brand"><span class="brand-mark">${ic('dumb')}</span><span class="brand-copy"><b>TRAINING</b><small>STRENGTH WORKSPACE</small></span></div><div class="nav-links"><span class="nav-ind" id="nav-ind"></span>${tabs().map(t=>`<button class="nav-item ${t[0]==tab?'active':''}" data-tab="${t[0]}">${ic(t[2])}<span>${tabLbl(t[0],t[1])}</span></button>`).join('')}</div><div class="nav-footer"><span class="nav-status-dot"></span><span>${tr('Dati sul dispositivo','On-device data')}</span></div>`;
+    nav.innerHTML=`<div class="nav-brand"><span class="brand-mark">${ic('dumb')}</span><span class="brand-copy"><b>FORME</b><small>TRAINING STUDIO</small></span></div><div class="nav-section-label">${tr('SPAZIO DI LAVORO','WORKSPACE')}</div><div class="nav-links"><span class="nav-ind" id="nav-ind"></span>${tabs().map(t=>`<button class="nav-item ${t[0]==tab?'active':''}" data-tab="${t[0]}" aria-current="${t[0]==tab?'page':'false'}">${ic(t[2])}<span>${tabLbl(t[0],t[1])}</span></button>`).join('')}</div><div class="nav-footer"><span class="nav-status-dot"></span><span>${tr('Dati salvati sul dispositivo','Saved on this device')}</span></div>`;
     placeNavInd(true);
   }else{
     nav.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
