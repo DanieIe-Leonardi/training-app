@@ -250,17 +250,16 @@ test('sync: un conflitto su log/impostazioni unisce i dati invece di sovrascrive
   t.close();
 });
 
-test('gruppi muscolari: la matita li rinomina ovunque e tiene il colore', async () => {
-  const t = await boot(plan4(), '#settings');
+test('gruppi muscolari: la matita li rinomina ovunque', async () => {
+  const t = await boot(plan4(), '#settings/groups');
   t.ev("S.hist=[{n:1,d:'2026-01-04',v:{Petto:50,Schiena:40},x:1}];save()");
-  const colBefore = t.ev("col('Petto')");
   const btn = await waitFor(() => t.doc.querySelector('[data-a=renameg][data-g=Petto]'));
   btn.click();
   const inp = await waitFor(() => t.doc.getElementById('rg-n'));
   inp.value = 'Pettorali';
   t.doc.querySelector('[data-a=renamego]').click();
-  const r = t.ev(`({g:S.g.includes('Pettorali')&&!S.g.includes('Petto'),e:S.days[0].e[0].g+'|'+S.days[0].e[0].gs.join(),h:Object.keys(S.hist[0].v).sort().join(),c:col('Pettorali')})`);
-  assert.ok(r.g); assert.equal(r.e, 'Pettorali|Pettorali'); assert.equal(r.h, 'Pettorali,Schiena'); assert.equal(r.c, colBefore);
+  const r = t.ev(`({g:S.g.includes('Pettorali')&&!S.g.includes('Petto'),e:S.days[0].e[0].g+'|'+S.days[0].e[0].gs.join(),h:Object.keys(S.hist[0].v).sort().join()})`);
+  assert.ok(r.g); assert.equal(r.e, 'Pettorali|Pettorali'); assert.equal(r.h, 'Pettorali,Schiena');
   // nome gia' esistente: rifiutato
   t.ev("document.querySelector('[data-a=renameg][data-g=Schiena]').click()");
   const i2 = await waitFor(() => t.doc.getElementById('rg-n'));
@@ -285,16 +284,12 @@ test('scorsa volta: si puo correggere con la matita', async () => {
   t.close();
 });
 
-test('colore app: 21 colori e riga personalizzata con slider', async () => {
+test('impostazioni: menu a sezioni e nessun selettore di colore', async () => {
   const t = await boot(plan4(), '#settings');
-  assert.equal(t.doc.querySelectorAll('.pgrid .pdot').length, 21, '3 righe da 7 = 21 colori');
-  const h = await waitFor(() => t.doc.getElementById('ac-h'));
-  h.value = '200'; t.doc.getElementById('ac-s').value = '80'; t.doc.getElementById('ac-l').value = '45';
-  h.dispatchEvent(new t.win.Event('input', { bubbles: true }));
-  const a = t.ev('S.accent');
-  assert.match(a, /^#[0-9A-F]{6}$/);
-  assert.equal(t.ev("document.documentElement.style.getPropertyValue('--accent')").length > 0, true);
-  assert.equal(t.ev("norm(JSON.parse(JSON.stringify(S))).accent"), a, 'il colore personalizzato deve sopravvivere a salvataggio e ricarica');
+  assert.ok(t.doc.querySelectorAll('.menu-row').length >= 6, 'menu a sezioni');
+  assert.equal(t.doc.querySelectorAll('.pgrid, .pdot, .swatch').length, 0, 'nessun colore da scegliere');
+  t.doc.querySelector('.menu-row[data-go="settings/look"]').click();
+  await waitFor(() => t.doc.getElementById('theme-seg'));
   assert.deepEqual(t.errors, []);
   t.close();
 });
@@ -396,9 +391,9 @@ test('scheda: superset, drop set e serie normali si distinguono', async () => {
   assert.ok(!t.doc.querySelector('.ex-tags .tg.dr'), 'nessun badge drop set vicino al gruppo muscolare');
   assert.ok(!t.doc.querySelector('#set_c_1.has-drop'), 'la serie normale no');
   assert.ok(!t.doc.querySelector('.ex-st'), 'nessun tick di completamento esercizio');
-  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="dupex"]'), 'copia accanto alla freccia');
-  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="max"]'), 'calcolatore accanto alla freccia');
-  assert.ok(t.doc.querySelector('#x_c .ex-head-actions [data-a="editex"]'), 'modifica accanto alla freccia');
+  assert.ok(t.doc.querySelector('#x_c .ex-tools [data-a="dupex"]'), 'copia negli strumenti');
+  assert.ok(t.doc.querySelector('#x_c .ex-tools [data-a="max"]'), 'calcolatore negli strumenti');
+  assert.ok(t.doc.querySelector('#x_c .ex-tools [data-a="editex"]'), 'modifica negli strumenti');
   assert.ok(t.doc.querySelector('.kinds'), 'legenda dei tre tipi');
   assert.match(t.doc.querySelector('.kinds').textContent, /Serie normale.*Drop set.*Superset/);
   t.close();
@@ -477,8 +472,9 @@ test('Home: streak animata apre Progress direttamente sulla spiegazione della st
   const t = await boot(state, '#home');
   const flame = t.doc.querySelector('.streak-home');
   assert.ok(flame, 'la fiammella è visibile nella testata Home');
-  assert.match(flame.textContent, /🔥\s*0/);
-  assert.doesNotMatch(t.doc.querySelector('.home-stats').textContent, /Miglioramento|Serie registrate|Set logged/i);
+  assert.match(flame.textContent, /0/);
+  assert.ok(flame.querySelector('svg'), 'icona SVG, niente emoji');
+  assert.doesNotMatch(t.doc.querySelector('.stats').textContent, /Miglioramento|Serie registrate|Set logged/i);
   assert.doesNotMatch(t.doc.querySelector('.now-meta').textContent, /serie registrate|sets logged/i);
   assert.equal(t.doc.querySelector('.streak'), null, 'i dettagli della costanza non duplicano la fiammella in Home');
   flame.click();
