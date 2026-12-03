@@ -393,12 +393,26 @@ function weightMini(){
   const chip=tt?`<span class="delta ${tt.perWeek<-.1?'up':tt.perWeek>.1?'down':''}">${ic(tt.perWeek<-.1?'down':tt.perWeek>.1?'up':'minus')}${tt.perWeek>0?'+':''}${fmt(tt.perWeek)} kg/${tr('sett.','wk')}</span>`:'';
   return `<div class="card wmini"><div class="wm-l"><span class="lbl" style="margin:0">${tr('Il tuo peso','Your weight')}</span><b>${txt}</b>${chip}</div><button class="btn-gold sm" data-a="wsheet">${ic('plus')}${wToday()?tr('Aggiorna','Update'):tr('Pesati oggi','Log today')}</button></div>`;
 }
-const homeHandle=()=>`<span class="home-drag" aria-hidden="true" title="${tr('Tieni premuto per spostare','Press and hold to move')}">${ic('grip-vertical')}</span>`;
-const homeSize=(id)=>homeConfig().sizes[id]||((id=='next'||id=='list'||id=='weekclose')?'wide':'half');
+const homeSize=(id)=>{if(id=='next'||id=='list'||id=='weekclose')return'wide';return homeConfig().sizes[id]||'half'};
 function homeItem(id,content){
  if(!content)return'';
  let size=homeSize(id);if(id=='list'&&size=='scroll')size='wide';
- return `<section class="home-item size-${size} ${id=='list'&&homeSize(id)=='scroll'?'size-scroll':''} home-${id}" data-home-id="${id}">${homeHandle()}<div class="home-item-inner">${content}</div></section>`;
+ return `<section class="home-item size-${size} ${id=='list'&&homeSize(id)=='scroll'?'size-scroll':''} home-${id}" data-home-id="${id}"><div class="home-item-inner">${content}</div></section>`;
+}
+function homeWidgetArt(id,bar,value){
+ const pct=Math.max(0,Math.min(100,Number(bar)||0));
+ if(id=='sessions')return `<div class="wv-bowl" style="--fill:${pct}%"><i></i><b>${esc(value)}</b><small>/7</small></div>`;
+ if(id=='streak')return `<div class="wv-streak"><span>${ic('flame')}</span><i></i><b>${esc(value)}</b></div>`;
+ if(id=='volume')return `<div class="wv-bars" aria-hidden="true"><i style="height:34%"></i><i style="height:56%"></i><i style="height:42%"></i><i style="height:78%"></i><i style="height:${Math.max(28,Math.min(92,pct||52))}%"></i></div>`;
+ if(id=='week_progress')return `<div class="wv-ring" style="--pct:${pct}%"><span>${Math.round(pct)}<small>%</small></span></div>`;
+ if(id=='exercise_progress'){
+   const n=Math.max(0,Math.min(5,Math.round(pct/20)));
+   return `<div class="wv-checks">${Array.from({length:5},(_,i)=>`<i class="${i<n?'on':''}">${i<n?ic('check'):''}</i>`).join('')}</div>`;
+ }
+ if(id=='records')return `<div class="wv-medal"><span>${ic('trophy')}</span><i></i></div>`;
+ if(id=='body_weight')return `<div class="wv-weight"><span>${ic('target')}</span><i></i><b>${esc(value)}</b></div>`;
+ if(id=='body_trend')return `<div class="wv-trend"><svg viewBox="0 0 84 54" aria-hidden="true"><path d="M4 42 C16 40 17 20 29 28 S46 42 54 24 S68 14 80 7"/><path class="wv-trend-fill" d="M4 42 C16 40 17 20 29 28 S46 42 54 24 S68 14 80 7 L80 52 L4 52Z"/><circle cx="80" cy="7" r="3"/></svg></div>`;
+ return `<div class="wv-calendar">${Array.from({length:12},(_,i)=>`<i class="${i<pct/100*12?'on':''}"></i>`).join('')}</div>`;
 }
 function homeWidget(id){
  const st=weekStats(),all=S.days.flatMap(d=>d.e),doneEx=all.filter(exDone).length,totalEx=all.length;
@@ -406,26 +420,27 @@ function homeWidget(id){
  let value='–',unit='',detail='',bar=null;
  if(id=='sessions'){
    const from=addDays(dkey(),-6),days=Object.keys(S.act||{}).filter(k=>k>=from&&k<=dkey()).length;
-   value=String(days);unit=tr('giorni','days');detail=tr('con almeno una serie registrata','with at least one set logged');bar=Math.min(100,days/7*100);
+   value=String(days);unit=tr('giorni','days');detail=tr('giorni attivi negli ultimi 7','active days in the last 7');bar=Math.min(100,days/7*100);
  }else if(id=='streak'){
-   const si=streakInfo();value=String(si.cur);unit=tr('settimane','weeks');detail=tr('migliore: ','best: ')+si.best+' '+tr('settimane','weeks');bar=si.best?Math.min(100,si.cur/si.best*100):0;
+   const si=streakInfo();value=String(si.cur);unit=tr('sett.','wks');detail=tr('migliore: ','best: ')+si.best+' '+tr('settimane','weeks');bar=si.best?Math.min(100,si.cur/si.best*100):0;
  }else if(id=='volume'){
    const v=S.days.reduce((a,d)=>a+d.e.reduce((b,e)=>b+e.s.reduce((c,x)=>c+(has(x.c)?Math.max(0,+x.c[0]||0)*Math.max(0,+x.c[1]||0):0),0),0),0);
-   value=fmt(rU(v));unit=uL();detail=tr('volume delle serie completate','volume from completed sets');
+   value=fmt(rU(v));unit=uL();detail=tr('volume totale registrato','total logged volume');bar=null;
  }else if(id=='week_progress'){
    const pct=st.tot?Math.round(100*st.done/st.tot):0;value=String(pct);unit='%';detail=st.done+'/'+st.tot+' '+tr('serie completate','sets completed');bar=pct;
  }else if(id=='exercise_progress'){
-   value=doneEx+'/'+totalEx;unit='';detail=tr('esercizi con tutte le serie completate','exercises with every set completed');bar=totalEx?100*doneEx/totalEx:0;
+   value=doneEx+'/'+totalEx;unit='';detail=tr('esercizi completati','exercises completed');bar=totalEx?100*doneEx/totalEx:0;
  }else if(id=='records'){
-   const count=Object.keys(S.pr||{}).length;value=String(count);unit=count==1?tr('esercizio','exercise'):tr('esercizi','exercises');detail=tr('con almeno un record personale','with at least one personal record');
+   const count=Object.keys(S.pr||{}).length;value=String(count);unit=count==1?tr('record','record'):tr('record','records');detail=tr('esercizi con un primato','exercises with a personal best');bar=null;
  }else if(id=='body_weight'){
-   const w=wLast();value=w?fmt(rU(w.w)):'–';unit=w?uL():'';detail=w?tr('ultima pesata · ','latest weigh-in · ')+fmtD(w.d):tr('Aggiungi una pesata nella sezione Peso.','Add a weigh-in in the Weight section.');
+   const w=wLast();value=w?fmt(rU(w.w)):'–';unit=w?uL():'';detail=w?tr('ultimo check-in · ','latest check-in · ')+fmtD(w.d):tr('aggiungi una pesata','add a weigh-in');bar=null;
  }else if(id=='body_trend'){
-   const t=wTrend();value=t?(t.perWeek>0?'+':'')+fmt(rU(t.perWeek)):'–';unit=t?uL()+'/'+tr('sett.','wk'):'';detail=t?tr('variazione media settimanale','average weekly change'):tr('Servono almeno 3 giorni di pesate.','At least 3 days of weigh-ins are needed.');
+   const t=wTrend();value=t?(t.perWeek>0?'+':'')+fmt(rU(t.perWeek)):'–';unit=t?uL()+'/'+tr('sett.','wk'):'';detail=t?tr('variazione media settimanale','average weekly change'):tr('servono almeno 3 pesate','at least 3 weigh-ins needed');bar=null;
  }else if(id=='weighins'){
-   const from=addDays(dkey(),-29),count=S.wlog.filter(x=>x.d>=from&&x.d<=dkey()).length;value=String(count);unit=tr('pesate','weigh-ins');detail=tr('negli ultimi 30 giorni','in the last 30 days');bar=Math.min(100,count/30*100);
+   const from=addDays(dkey(),-29),count=S.wlog.filter(x=>x.d>=from&&x.d<=dkey()).length;value=String(count);unit=tr('pesate','entries');detail=tr('check-in negli ultimi 30 giorni','check-ins in the last 30 days');bar=Math.min(100,count/30*100);
  }
- return `<div class="home-widget"><div class="home-widget-head"><span>${widget.title()}</span></div><div class="home-widget-value">${esc(value)}${unit?`<small>${esc(unit)}</small>`:''}</div><p>${esc(detail)}</p>${bar!=null?`<div class="home-widget-track"><i style="width:${Math.max(0,Math.min(100,bar))}%"></i></div>`:''}</div>`;
+ const art=homeWidgetArt(id,bar,value);
+ return `<div class="home-widget" data-widget="${id}"><div class="home-widget-main"><div class="home-widget-head"><span class="home-widget-icon">${ic(widget.icon)}</span><span>${widget.title()}</span></div><div class="home-widget-value">${esc(value)}${unit?`<small>${esc(unit)}</small>`:''}</div><p>${esc(detail)}</p></div><div class="home-widget-art art-${id}" aria-hidden="true">${art}</div>${bar!=null?`<div class="home-widget-track"><i style="width:${Math.max(0,Math.min(100,bar))}%"></i></div>`:''}</div>`;
 }
 function viewHome(){
   const M=isM(),nx=nextDay(),hs=S.ui.hs,st=weekStats();
@@ -461,7 +476,7 @@ function viewHome(){
     const listHtml=`<div class="bar"><h2>${tr('I tuoi allenamenti','Your workouts')}</h2><button class="lnk" data-a="newday">+ ${tr('Nuovo','New')}</button></div>${rows?`<p class="hint">${ic('target')}<span>${M?tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie completate questa settimana.','The number in the circle is that workout\'s progress: the percentage of sets completed this week.'):tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto alla volta scorsa (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</span></p>`:''}<div class="list ${listClass}">${listContent}</div>`;
     items.list=homeItem('list',listHtml);
   }
-  const order=[...S.ui.home.order.filter(k=>items[k]),...Object.keys(items).filter(k=>!S.ui.home.order.includes(k))];
+  const order=['next',...S.ui.home.order.filter(k=>k!='next'&&items[k]),...Object.keys(items).filter(k=>k!='next'&&!S.ui.home.order.includes(k))];
   h+=`<div class="home-grid" id="home-grid">${order.map(k=>items[k]).join('')}</div><div class="savedrow end">${savedChip()}</div>`;
   return h;
 }
@@ -490,7 +505,7 @@ function exTags(e,M,sm){
   return `<div class="ex-tags">${ssTag(sm)}${exG(e).map(g=>`<span class="tg"><i style="--c:${col(g)}"></i>${esc(g)}</span>`).join('')}${e.eq?`<span class="tg eq">${ic(EQI[e.eq])}${esc(eqLabel(e))}</span>`:''}${M&&e.tr?`<span class="tg">${e.s.length}×${e.tr}</span>`:''}</div>`;
 }
 /* esercizi a tendina: chiusi di default, quelli aperti a mano restano aperti tra un render e l'altro */
-const EXO=new Set();
+const EXO=new Set(),DAY_INIT=new Set();
 const exDone=e=>e.s.length>0&&e.s.every(x=>has(x.c));
 const exSum=e=>esc(exG(e).join(' · '))+(e.eq?' · '+esc(eqLabel(e)):'');
 const exNote=e=>e.note?`<div class="ex-note">${ic('note')}<div><small>${tr('Nota','Note')}</small><p>${esc(e.note)}</p></div></div>`:'';
@@ -573,39 +588,33 @@ function savedSheet(){
   sheet(ttl,`<p class="desc" style="margin:0">${txt}</p>${SV.t?`<p class="desc" style="margin:10px 0 0">${tr('Ultimo salvataggio alle','Last saved at')} <b>${saveTime()}</b></p>`:''}${act?`<div class="actions" style="margin-top:14px">${act}</div>`:''}`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);
 }
 let ST={};const FX={};
-function dayExerciseOverview(D,cur){
+function dayExerciseSummary(D){
  const done=D.e.filter(exDone).length,total=D.e.length;
- return `<section class="day-ex-overview" aria-label="${tr('Panoramica completamento esercizi','Exercise completion overview')}">
-  <div class="day-ex-overview-head"><div><b>${tr('Panoramica esercizi','Exercise overview')}</b><span>${tr('Completati','Completed')}</span></div><strong id="day-ex-cnt">${done}/${total}</strong></div>
-  <div class="day-ex-overview-track"><i id="day-ex-prog" style="transform:scaleX(${total?done/total:0})"></i></div>
-  <div class="day-ex-grid">${D.e.map((e,i)=>{const ok=exDone(e),n=e.s.filter(x=>has(x.c)).length;return `<button class="day-ex-chip ${ok?'done':''} ${e.id==cur?'current':''}" id="ovx_${e.id}" data-a="exgo" data-e="${e.id}" aria-label="${esc(e.n)} · ${ok?tr('completato','completed'):tr('da completare','not completed')}"><span class="day-ex-state">${ok?ic('check'):i+1}</span><span class="day-ex-copy"><b>${esc(e.n)}</b><small class="day-ex-status">${ok?tr('Completato','Completed'):`${n}/${e.s.length} ${tr('serie','sets')}`}</small></span></button>`}).join('')}</div>
- </section>`;
+ return `<div class="day-ex-summary"><div><b id="day-ex-cnt">${done}/${total}</b><span>${tr('esercizi completati','exercises completed')}</span></div><div class="day-ex-summary-track"><i id="day-ex-prog" style="transform:scaleX(${total?done/total:0})"></i></div></div>`;
 }
 function viewDay(id){
   const D=S.days.find(d=>d.id==id);if(!D)return viewHome();
   const t=nSets(D),f=nDone(D),M=isM(),F0=flowOf(D);
   let cur=FX[D.id];if(!D.e.some(e=>e.id==cur))cur=(D.e.find(e=>F0[e.id]=='cur'||F0[e.id]=='start')||D.e[0]||{}).id;FX[D.id]=cur;
+  if(!DAY_INIT.has(D.id)){DAY_INIT.add(D.id);if(cur)EXO.add(cur)}
   let h=`<div class="day-top"><header class="page-head"><div class="hd"><button class="ico" data-a="back" aria-label="${tr('Indietro','Back')}">${ic('back')}</button><div style="min-width:0"><h1>${esc(D.n)}</h1><p id="day-sub">${D.e.length} ${pl(D.e.length,'esercizio','esercizi','exercise','exercises')}</p></div></div><button class="ico" data-a="editday" data-d="${D.id}" aria-label="${tr('Modifica allenamento','Edit workout')}">${ic('more')}</button></header>
   <div class="daybar"><div class="prog"><i id="day-prog" style="transform:scaleX(${t?f/t:0})"></i></div><b id="day-cnt">${f}/${t} ${tr('serie','sets')}</b></div>
-  ${D.e.length?dayExerciseOverview(D,cur):''}
-  ${D.e.length?`<div class="steps" role="tablist">${D.e.map((e,i)=>`<button class="step ${e.id==cur&&!V.ov?'on':''} ${exDone(e)?'done':''}" id="st_${e.id}" data-a="exgo" data-e="${e.id}"><b>${i+1}</b><span>${esc(e.n)}</span></button>`).join('')}<button class="step ov ${V.ov?'on':''}" data-a="exov" aria-label="${tr('Panoramica','Overview')}">${ic('list')}</button></div>`:''}</div>
+  <div class="day-head-lower">${dayExerciseSummary(D)}<div class="day-accordion-tools"><button class="btn-ghost sm" data-a="dayexpand">${ic('down')}${tr('Espandi tutto','Expand all')}</button><button class="btn-ghost sm" data-a="daycollapse">${ic('up')}${tr('Comprimi tutto','Collapse all')}</button></div></div></div>
   ${CTX.mode=='self'?`<div class="savedrow">${savedChip()}</div>`:''}
-  <p class="hint">${ic('timer')}<span>${tr('Tocca un esercizio per aprirlo. Tieni premuto e trascina per cambiare l\'ordine.','Tap an exercise to open it. Press and hold, then drag, to change the order.')}</span></p>${kindsLegend()}`;
+  ${kindsLegend()}`;
   if(!D.e.length)h+=`<div class="empty"><div class="ico">${ic('dumb')}</div><p>${tr('Questo allenamento è vuoto.<br>Aggiungi il primo esercizio.','This workout is empty.<br>Add your first exercise.')}</p><button class="btn-gold" data-a="newex">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button></div>`;
   const SM=ssMap(D),FL=flowOf(D);
-  h+=D.e.map((e,ei)=>{const open=EXO.has(e.id),sm=SM[e.id],lk=ssLinked(D,ei);
-   return `<div class="ex ${open?'open':''} ${e.id==cur?'ex-focus':''} ${sm?'ss ss-'+sm.p:''} ${FL[e.id]?'flow-'+FL[e.id]:''}" role="group" aria-label="${esc(e.n)}, ${esc(exG(e).join(', '))}" id="x_${e.id}">
-    <div class="ex-h"><button class="ex-tg" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-controls="xb_${e.id}"><span class="ex-t"><span class="flow-wrap" id="xf_${e.id}">${flowTag(FL[e.id])}</span><b>${esc(e.n)}</b><span class="ex-sum">${ssTag(sm)}${exSum(e)}</span><span class="xpips" id="xp_${e.id}" aria-hidden="true">${pipsIn(e)}</span>${exTags(e,M,sm)}</span></button>
-     <div class="ex-head-actions"><button class="ex-chev" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-label="${tr('Apri o chiudi esercizio','Expand or collapse exercise')}">${ic('chev')}</button></div></div>
+  h+=D.e.map((e,ei)=>{const open=EXO.has(e.id),sm=SM[e.id],lk=ssLinked(D,ei),done=exDone(e),logged=e.s.filter(x=>has(x.c)).length;
+   return `<div class="ex ${open?'open':''} ${done?'done':''} ${e.id==cur?'ex-focus':''} ${sm?'ss ss-'+sm.p:''} ${FL[e.id]?'flow-'+FL[e.id]:''}" role="group" aria-label="${esc(e.n)}, ${esc(exG(e).join(', '))}" id="x_${e.id}">
+    <div class="ex-h"><button class="ex-tg" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-controls="xb_${e.id}"><span class="ex-step">${String(ei+1).padStart(2,'0')}</span><span class="ex-t"><span class="flow-wrap" id="xf_${e.id}">${flowTag(FL[e.id])}</span><b>${esc(e.n)}</b><span class="ex-sum">${ssTag(sm)}${exSum(e)} · ${logged}/${e.s.length} ${tr('serie','sets')}</span><span class="xpips" id="xp_${e.id}" aria-hidden="true">${pipsIn(e)}</span>${exTags(e,M,sm)}</span></button>
+     <div class="ex-head-actions"><span class="ex-state ${done?'done':''}">${done?ic('check'):`${logged}/${e.s.length}`}</span><button class="ex-chev" data-a="extog" data-e="${e.id}" aria-expanded="${open}" aria-label="${tr('Apri o chiudi esercizio','Expand or collapse exercise')}">${ic('chev')}</button></div></div>
     <div class="ex-body" id="xb_${e.id}"><div class="ex-in">
      <div class="ex-tools">${ei>0?`<button class="ico ${lk?'acc':''}" data-a="ss" data-e="${e.id}" aria-pressed="${lk}" title="${lk?tr('Rimuovi dal superset','Remove from superset'):tr('Superset con l\'esercizio sopra','Superset with the exercise above')}" aria-label="${lk?tr('Rimuovi dal superset','Remove from superset'):tr('Superset con l\'esercizio sopra','Superset with the exercise above')}">${ic('link')}</button>`:''}${hasBar(e)?`<button class="ico" data-a="plates" data-e="${e.id}" aria-label="${tr('Calcolatore dischi','Plate calculator')}" title="${tr('Calcolatore dischi','Plate calculator')}">${ic('plates')}</button>`:''}<button class="ico" data-a="max" data-e="${e.id}" aria-label="${tr('Calcolatore massimale','Max calculator')}" title="${tr('Calcolatore massimale','Max calculator')}">${ic('calc')}</button><span class="grow"></span><button class="ico" data-a="dupex" data-e="${e.id}" aria-label="${tr('Copia esercizio','Copy exercise')}" title="${tr('Copia esercizio','Copy exercise')}">${ic('copy')}</button><button class="ico" data-a="editex" data-e="${e.id}" aria-label="${tr('Modifica esercizio','Edit exercise')}" title="${tr('Modifica esercizio','Edit exercise')}">${ic('edit')}</button></div>
      ${exNote(e)}
      ${e.s.map((s,i)=>setHtml(e,s,i)).join('')}
      <div class="ex-f">${M?'':`<button class="btn-ghost sm" data-a="adds" data-e="${e.id}">${ic('plus')}${tr('Serie','Set')}</button><button class="btn-ghost sm" data-a="rms" data-e="${e.id}">${ic('minus')}${tr('Serie','Set')}</button>`}<span class="grow"></span><button class="btn-ghost sm" data-a="extog" data-e="${e.id}">${ic('chev','up90')}${tr('Chiudi','Collapse')}</button></div>
     </div></div></div>`}).join('');
-  if(D.e.length)h+=`<button class="btn-ghost block" data-a="newex" style="margin-bottom:12px">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button>`;
-  const ci=D.e.findIndex(e=>e.id==cur);
-  if(D.e.length&&!V.ov)h+=`<div class="dock"><button class="dk" data-a="exprev" aria-label="${tr('Precedente','Previous')}"${ci<=0?' disabled':''}>${ic('back')}</button><div class="dk-t"><b>${ci+1}/${D.e.length}</b><span>${esc(D.e[ci].n)}</span></div><button class="dk dk-n" data-a="exnext">${ci>=D.e.length-1?tr('Fine','Finish'):tr('Avanti','Next')}${ic('chev')}</button></div>`;
+  if(D.e.length)h+=`<div class="day-accordion-bottom"><button class="btn-ghost sm" data-a="dayexpand">${ic('down')}${tr('Espandi tutti gli esercizi','Expand all exercises')}</button><button class="btn-ghost sm" data-a="daycollapse">${ic('up')}${tr('Comprimi tutti gli esercizi','Collapse all exercises')}</button></div><button class="btn-ghost block" data-a="newex" style="margin-bottom:12px">${ic('plus')}${tr('Aggiungi esercizio','Add exercise')}</button>`;
   return h+finHtml(D);
 }
 const xdelta=e=>{const v=exDelta(e);return v==null?'':`<span class="delta ${v>0?'up':v<0?'down':''}">${ic(v>0?'up':v<0?'down':'minus')}${v>0?'+':''}${Math.round(v)}%</span>`};
@@ -690,18 +699,19 @@ function homePreview(){
 }
 function homeEditSheet(){
  const h=homeConfig();
- let body=`<div class="home-editor-intro"><span class="home-widget-icon">${ic('grid')}</span><p>${tr('Scegli i widget e la loro dimensione. Puoi trascinare i riquadri nella Home per riordinarli. Le modifiche diventano attive premendo Applica.','Choose widgets and their size. Drag tiles on Home to reorder them. Changes take effect when you tap Apply.')}</p></div>
- <div class="home-editor-fixed"><div class="home-editor-row"><div><b>${tr('Prossimo allenamento','Next workout')}</b><small>${tr('Sempre presente','Always visible')}</small></div>${homeSizeControls('next',['half','wide'])}</div><div class="home-editor-row"><div><b>${tr('Lista allenamenti','Workout list')}</b><small>${tr('Sempre presente','Always visible')}</small></div>${homeSizeControls('list',['half','wide','scroll'])}</div></div>`;
+ let body=`<div class="home-editor-intro"><span class="home-widget-icon">${ic('grid')}</span><p>${tr('Il prossimo allenamento resta fissato in alto. I widget si aggiornano con i tuoi dati reali: scegli quelli da mostrare e la loro larghezza.','Next workout stays pinned at the top. Widgets use your real training data: choose which ones to show and their width.')}</p></div>
+ <div class="home-editor-fixed"><div class="home-editor-row"><div><b>${tr('Prossimo allenamento','Next workout')}</b><small>${tr('Fissato in alto · sempre largo','Pinned to top · always wide')}</small></div><span class="home-fixed-tag">${tr('Fisso','Pinned')}</span></div><div class="home-editor-row"><div><b>${tr('I tuoi allenamenti','Your workouts')}</b><small>${tr('Sempre largo · larghezza non modificabile','Always wide · width cannot be changed')}</small></div><span class="home-fixed-tag">${tr('Largo','Wide')}</span></div></div>`;
  const groups=[['training',tr('Allenamento','Training')],['progress',tr('Progressi','Progress')],['wellbeing',tr('Benessere','Wellbeing')]];
  groups.forEach(([g,label])=>{
    body+=`<div class="home-editor-group"><h4>${label}<span>3 ${tr('widget','widgets')}</span></h4><div class="home-editor-widgets">`;
    HOME_WIDGETS.filter(w=>w.group==g).forEach(w=>{
      const on=h.widgets.includes(w.id);
-     body+=`<article class="home-editor-widget ${on?'selected':''}"><div class="home-editor-widget-copy"><b>${w.title()}</b><small>${w.desc()}</small>${on?homeSizeControls(w.id,['half','wide']):''}</div><button class="home-widget-toggle ${on?'on':''}" data-a="homewidget" data-id="${w.id}" aria-pressed="${on}" aria-label="${on?tr('Rimuovi widget','Remove widget'):tr('Aggiungi widget','Add widget')}">${on?ic('check'):ic('plus')}</button></article>`;
+     body+=`<article class="home-editor-widget ${on?'selected':''}"><div class="home-editor-widget-preview">${homeWidget(w.id)}</div><div class="home-editor-widget-copy"><b>${w.title()}</b><small>${w.desc()}</small>${on?homeSizeControls(w.id,['half','wide']):''}</div><button class="home-widget-toggle ${on?'on':''}" data-a="homewidget" data-id="${w.id}" aria-pressed="${on}" aria-label="${on?tr('Rimuovi widget','Remove widget'):tr('Aggiungi widget','Add widget')}">${on?ic('check'):ic('plus')}</button></article>`;
    });
    body+='</div></div>';
  });
- body+=homePreview();
+ const existing=document.querySelector('#sheet-root .home-editor-sheet .home-editor');
+ if(existing){const top=existing.scrollTop;existing.innerHTML=body;existing.scrollTop=top;return}
  sheet(tr('Personalizza Home','Customize Home'),`<div class="home-editor">${body}</div>`,`<button class="btn-ghost" data-a="homereset">${tr('Ripristina','Reset')}</button><span class="grow"></span><button class="btn-gold" data-a="homeapply">${tr('Applica','Apply')}</button>`);
 }
 /* ---------- impostazioni: menu a sezioni, ogni sezione e' una pagina ---------- */
@@ -796,7 +806,7 @@ function route(){
   }else{
     nav.querySelectorAll('.nav-item').forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   }
-  document.body.classList.toggle('in-day',p=='day');v.classList.toggle('focus',p=='day'&&!V.ov);
+  document.body.classList.toggle('in-day',p=='day');v.classList.remove('focus');
   v.classList.remove('view-enter');if(!keep){void v.offsetWidth;v.classList.add('view-enter')}
   window.scrollTo(0,keep?sy:(back?(route.sc[raw]||0):0));
   if(p=='day'&&!keep)setTimeout(()=>{const c=document.querySelector('.ex.flow-cur');if(c&&c.scrollIntoView)c.scrollIntoView({block:'center',behavior:'smooth'})},140);
@@ -1671,6 +1681,7 @@ const curDayObj=()=>{const m=location.hash.match(/^#(?:day\/|staff\/c\/\d+\/)(.+
 function sortCfg(t){
   if(!t||!t.closest)return null;
   const tile=t.closest('.home-item');
+  if(tile&&tile.classList.contains('home-next'))return null;
   if(tile&&tile.parentNode&&tile.parentNode.classList.contains('home-grid')&&!t.closest('button,a,input,select,textarea,[data-go],[role=button]'))return{kind:'home',it:tile,box:tile.parentNode};
   const grip=t.closest('.home-drag');
   if(grip){const it=grip.closest('.home-item');if(it&&it.parentNode&&it.parentNode.classList.contains('home-grid'))return{kind:'home',it,box:it.parentNode}}
@@ -1679,7 +1690,7 @@ function sortCfg(t){
   const w=t.closest('.wk');
   if(w&&!t.closest('.tools')&&w.parentNode&&w.parentNode.classList.contains('wk-grid'))return{kind:'day',it:w,box:w.parentNode};
   return null}
-const sortItems=c=>[...c.box.children].filter(x=>x.classList.contains(c.kind=='ex'?'ex':c.kind=='home'?'home-item':'wk'));
+const sortItems=c=>[...c.box.children].filter(x=>x.classList.contains(c.kind=='ex'?'ex':c.kind=='home'?'home-item':'wk')&&!(c.kind=='home'&&x.classList.contains('home-next')));
 const pageBox=el=>{const r=el.getBoundingClientRect();return{x:r.left+window.scrollX,y:r.top+window.scrollY,w:r.width,h:r.height}};
 /* indice di arrivo: lista = il bordo avanzato supera il centro dell'elemento vicino; griglia = cella piu' vicina */
 function sortTarget(s){
@@ -1704,8 +1715,10 @@ function sortPaint(s){
   if(s.mode=='grid'){const l=Math.min(...r.map(q=>q.x)),rt=Math.max(...r.map(q=>q.x+q.w));X=Math.min(Math.max(s.px-s.gx,l-10),rt-R.w+10)}
   s.T=T;s.X=X;
   const j=sortTarget(s);
-  if(j!=s.cur){s.cur=j;s.lay=sortLayout(s,j);
-    s.items.forEach((x,k)=>{if(k==d)return;const o=s.lay[k];x.style.transform=o.x||o.y?tf(o.x,o.y):''});hap(8)}
+  if(j!=s.cur){s.cur=j;
+    if(s.c.kind=='home')s.items.forEach((x,k)=>x.classList.toggle('srt-target',k==j&&k!=d));
+    else{s.lay=sortLayout(s,j);s.items.forEach((x,k)=>{if(k==d)return;const o=s.lay[k];x.style.transform=o.x||o.y?tf(o.x,o.y):''})}
+    hap(8)}
   s.items[d].style.transform=tf(X-R.x,T-R.y,1.025)}
 function sortLoop(){const s=SRT.on;if(!s)return;
   const H=window.innerHeight,zt=90,zb=H-110;let v=0;
@@ -1739,6 +1752,13 @@ function sortStart(){
 function sortDrop(cancel){
   const s=SRT.on;if(!s||s.ending)return;s.ending=true;cancelAnimationFrame(s.raf);
   const d=s.from,j=cancel?d:s.cur,lay=cancel?sortLayout(s,d):s.lay,el=s.items[d];
+  if(s.c.kind=='home'){
+    SRT.swallow=Date.now()+300;
+    s.items.forEach(x=>{x.style.transform='';x.classList.remove('srt-item','srt-lift','srt-drop','srt-settle','srt-target')});
+    document.body.classList.remove('srt-body');SRT.on=null;
+    if(!cancel&&j!=d)sortCommit(s,j);else if(SRT.dirty){SRT.dirty=false;render()}
+    return;
+  }
   el.classList.remove('srt-settle');el.classList.add('srt-drop');
   s.items.forEach((x,k)=>{if(k!=d){const o=lay[k];x.style.transform=o.x||o.y?tf(o.x,o.y):''}});
   el.style.transform=tf(lay[d].x,lay[d].y);
@@ -1887,6 +1907,8 @@ document.addEventListener('click',ev=>{
    case 'adds':{const l=E.s.at(-1);E.s.push({p:l?l.p.slice():b7(),c:b7()});flush();render();break}
    case 'rms':if(E.s.length>1){const l=E.s.at(-1);const hadData=l.c.some(x=>x!=null);const u=undoSnap(tr('Serie rimossa','Set removed'));E.s.pop();flush();render();if(hadData)u()}break;
    case 'extog':{const xe=t.closest('.ex');if(!xe)break;const on=!xe.classList.contains('open');xe.classList.toggle('open',on);on?EXO.add(xe.id.slice(2)):EXO.delete(xe.id.slice(2));const tg=xe.querySelector('.ex-tg'),ch=xe.querySelector('.ex-chev');if(tg)tg.setAttribute('aria-expanded',on);if(ch)ch.setAttribute('aria-expanded',on);if(!on&&t.closest('.ex-body'))xe.scrollIntoView({block:'nearest',behavior:'smooth'});break}
+   case 'dayexpand':{const D0=curDay();if(!D0)break;D0.e.forEach(e=>EXO.add(e.id));render();break}
+   case 'daycollapse':{const D0=curDay();if(!D0)break;D0.e.forEach(e=>EXO.delete(e.id));render();break}
    case 'drop':{const st=t.closest('.set'),on=!st.classList.contains('open');st.classList.toggle('open',on);if(st.dataset.k)DROPM.set(st.dataset.k,on);t.setAttribute('aria-expanded',on);break}
    case 'same':{const s=E.s[+t.dataset.s];if(!has(s.p)){toast(tr('Non c\'è una volta scorsa da ripetere: scrivi tu rep e peso.','There is no last time to repeat: enter reps and weight yourself.'));break}s.c=s.p.slice();s.c[6]=null;trackSet(E,+t.dataset.s);flush();render();break}
    case 'editset':setSheet(t.dataset.e,+t.dataset.s);break;
