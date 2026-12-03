@@ -931,3 +931,25 @@ svg.i.chev{width:18px;height:18px;color:var(--faint);stroke-width:2.2}
 .now .stack .g,.now .legend .g{background:var(--on-ink)}
 .now .stack .b,.now .legend .b{background:rgba(var(--bg-rgb),.5)}
 .now .stack .n,.now .legend .n{background:rgba(var(--bg-rgb),.18)}
+
+/* Home editor: preview visiva e azione primaria sempre raggiungibile */
+.home-editor-sheet{display:flex;flex-direction:column;overflow:hidden}
+.home-editor-sheet>.home-editor{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;padding-bottom:12px}
+.home-editor-sheet>.sheet-f{position:sticky;bottom:0;z-index:5;flex:none;margin:0 -18px -18px;padding:13px 18px max(14px,env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.home-editor-sheet>.sheet-f .btn-gold{min-width:118px;min-height:42px}
+.home-preview-wrap{margin:18px 0 8px;padding:13px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface-2)}
+.home-preview-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.home-preview-top b{font-size:12px}.home-preview-top small{font-size:10px;color:var(--muted)}
+.home-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:210px;overflow:hidden;position:relative}
+.home-preview-tile{min-width:0;min-height:43px;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);display:flex;flex-direction:column;gap:5px}
+.home-preview-tile.wide{grid-column:1/-1}
+.home-preview-tile b{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.home-preview-tile i{display:block;width:72%;height:4px;border-radius:8px;background:var(--surface-3)}
+.home-preview-tile i+ i{width:45%}
+.home-preview-tile.scroll{flex-direction:row;align-items:center;flex-wrap:wrap}
+.home-preview-tile.scroll b{width:100%}
+.home-item{touch-action:pan-y}
+.home-item .home-drag{pointer-events:none;touch-action:none}
+.home-item.srt-lift{touch-action:none;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.home-widget-head{padding-right:40px}
+@media(max-width:380px){.home-editor-sheet>.sheet-f{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}}
