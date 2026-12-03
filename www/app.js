@@ -147,6 +147,7 @@ const P={
  chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
  sliders:'<path d="M4 6h8M18 6h2M4 12h2M10 12h10M4 18h10M18 18h2"/><circle cx="15" cy="6" r="2.2"/><circle cx="8" cy="12" r="2.2"/><circle cx="16" cy="18" r="2.2"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',chev:'<path d="M9 6l6 6-6 6"/>',back:'<path d="M15 6l-6 6 6 6"/>',
+ water:'<path d="M12 3.2c3.3 4.1 5.7 6.9 5.7 10.1a5.7 5.7 0 0 1-11.4 0c0-3.2 2.4-6 5.7-10.1z"/>',scale:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M8 9.2a5.6 5.6 0 0 1 8 0M12 13.2l2-3"/>',play:'<path d="M8.5 5.8v12.4L18.6 12z"/>',stop:'<rect x="6.8" y="6.8" width="10.4" height="10.4" rx="2.4"/>',
  more:'<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
  trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
  edit:'<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3"/>',
@@ -199,16 +200,19 @@ const bwOf=e=>e&&e.eq=='bb'&&BWS.includes(+e.bw)?+e.bw:null;
 const gsOf=(e,all)=>{let a=Array.isArray(e.gs)?e.gs.map(String):[];if(!a.length&&e.g)a=[String(e.g)];a=a.filter((x,i)=>x&&a.indexOf(x)==i);if(!a.length&&all&&all[0])a=[all[0]];return a};
 const exG=e=>e.gs&&e.gs.length?e.gs:(e.g?[e.g]:[]);
 const WIDGET_SIZES=['4x1','4x2','4x3','4x4','3x4','2x4','1x4','3x1','3x2','3x3','2x1','2x2','1x1','1x2','1x3','2x3'];
+const WIDGET_ALLOWED={hydration:['3x2','2x2'],streak:['3x2','2x2'],weight:['3x2','2x2'],pr:['3x2','2x2'],rest:['3x3'],workoutTimer:['3x2','3x1'],weeklyGoal:['3x2','2x2']};
+const widgetSizesOf=id=>WIDGET_ALLOWED[id]||WIDGET_SIZES;
+const WIDGET_DEFAULT_HIDDEN=['totalSets','trainingDays','strengthTrend','currentWorkout','exerciseCount','muscleFocus','weeklyActivity','bestSet'];
 const WIDGET_ORDER=['hydration','streak','weight','pr','rest','workoutTimer','weeklyGoal','totalSets','trainingDays','strengthTrend','currentWorkout','exerciseCount','muscleFocus','weeklyActivity','bestSet'];
 const WIDGET_IDS=['hydration','streak','weight','pr','rest','workoutTimer','weeklyGoal','totalSets','trainingDays','strengthTrend','currentWorkout','exerciseCount','muscleFocus','weeklyActivity','bestSet'];
 const WIDGET_META={
- hydration:{it:'Idratazione',en:'Hydration',icon:'drop',size:'3x2'},
- streak:{it:'Active streak',en:'Active streak',icon:'flame',size:'3x2'},
- weight:{it:'Peso corporeo',en:'Body weight',icon:'chart',size:'3x2'},
- pr:{it:'PR tracker',en:'PR tracker',icon:'trophy',size:'3x2'},
+ hydration:{it:'Idratazione',en:'Hydration',icon:'water',size:'2x2'},
+ streak:{it:'Streak attiva',en:'Active streak',icon:'flame',size:'2x2'},
+ weight:{it:'Peso corporeo',en:'Body weight',icon:'scale',size:'2x2'},
+ pr:{it:'PR tracker',en:'PR tracker',icon:'trophy',size:'2x2'},
  rest:{it:'Rest timer',en:'Rest timer',icon:'timer',size:'3x3'},
  workoutTimer:{it:'Workout timer',en:'Workout timer',icon:'timer',size:'3x1'},
- weeklyGoal:{it:'Obiettivo settimanale',en:'Weekly goal',icon:'target',size:'3x2'},
+ weeklyGoal:{it:'Obiettivo settimanale',en:'Weekly goal',icon:'target',size:'2x2'},
  totalSets:{it:'Serie completate',en:'Sets completed',icon:'check',size:'2x2'},
  trainingDays:{it:'Giorni attivi',en:'Active days',icon:'calendar',size:'2x2'},
  strengthTrend:{it:'Trend forza',en:'Strength trend',icon:'up',size:'2x2'},
@@ -220,7 +224,7 @@ const WIDGET_META={
 };
 function normWidgetPrefs(raw){
   raw=raw&&typeof raw=='object'?raw:{};
-  const hidden=[...new Set((Array.isArray(raw.hidden)?raw.hidden:[]).filter(x=>WIDGET_IDS.includes(x)))];
+  const hidden=[...new Set((Array.isArray(raw.hidden)?raw.hidden:WIDGET_DEFAULT_HIDDEN).filter(x=>WIDGET_IDS.includes(x)))];
   const order=[...new Set((Array.isArray(raw.order)?raw.order:WIDGET_ORDER).filter(x=>WIDGET_IDS.includes(x)&&!hidden.includes(x)))];
   WIDGET_ORDER.forEach(x=>{if(!hidden.includes(x)&&!order.includes(x))order.push(x)});
   const workoutsHidden=!!raw.workoutsHidden;
@@ -229,7 +233,7 @@ function normWidgetPrefs(raw){
   if(!workoutsHidden&&!layout.includes('workouts'))layout.unshift('workouts');
   if(workoutsHidden){const i=layout.indexOf('workouts');if(i>=0)layout.splice(i,1)}
   WIDGET_ORDER.forEach(x=>{if(!hidden.includes(x)&&!layout.includes(x))layout.push(x)});
-  const sizes={};if(raw.sizes&&typeof raw.sizes=='object')for(const [k,v] of Object.entries(raw.sizes))if(WIDGET_IDS.includes(k)&&WIDGET_SIZES.includes(v))sizes[k]=v;
+  const sizes={};if(raw.sizes&&typeof raw.sizes=='object')for(const [k,v] of Object.entries(raw.sizes))if(WIDGET_IDS.includes(k)&&widgetSizesOf(k).includes(v))sizes[k]=v;
   const w=raw.water&&typeof raw.water=='object'?raw.water:{};
   const log=(Array.isArray(w.log)?w.log:[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({d:x.d,ml:Math.max(0,Math.min(10000,Math.round(+x.ml||0)))})).slice(-90);
   const r=raw.rest&&typeof raw.rest=='object'?raw.rest:{};
@@ -429,42 +433,46 @@ function weightMini(){
 }
 const widgetPrefs=()=>S.ui.widgets;
 const widgetName=id=>L()=='en'?WIDGET_META[id].en:WIDGET_META[id].it;
-function widgetSize(id){return widgetPrefs().sizes[id]||WIDGET_META[id].size}
-function widgetCard(id,title,body,size,icon,pinned=false,fixedSize=false){
+function widgetSize(id){const a=widgetSizesOf(id),s=widgetPrefs().sizes[id];return a.includes(s)?s:WIDGET_META[id].size}
+function widgetCard(id,title,body,size,icon,pinned=false,fixedSize=false,bare=false){
   const editing=WIDGET_EDIT&&!pinned;
-  const tools=editing?`<span class="widget-tools">${fixedSize?'':`<button class="widget-tool" data-a="widgetsize" data-id="${id}" data-widget-nodrag="1" aria-label="${tr('Dimensione','Size')}">↗</button>`}<button class="widget-tool remove" data-a="widgetremove" data-id="${id}" data-widget-nodrag="1" aria-label="${tr('Rimuovi widget','Remove widget')}">×</button></span>`:'';
-  return `<article class="widget-card ${pinned?'widget-pinned':''} ${editing?'widget-editing':''}" data-widget="${id}" data-size="${size}" ${pinned?'data-pinned="1"':''}>
-    <div class="widget-head"><span class="widget-symbol">${ic(icon||'chart')}</span><div class="widget-heading"><b>${title}</b></div>${tools}</div>
-    <div class="widget-body">${body}</div></article>`;
+  const canSize=!fixedSize&&widgetSizesOf(id).length>1;
+  const tools=editing?`<span class="widget-tools">${canSize?`<button class="widget-tool" data-a="widgetsize" data-id="${id}" data-widget-nodrag="1" aria-label="${tr('Dimensione','Size')}">${ic('sliders')}</button>`:''}<button class="widget-tool remove" data-a="widgetremove" data-id="${id}" data-widget-nodrag="1" aria-label="${tr('Rimuovi widget','Remove widget')}">${ic('minus')}</button></span>`:'';
+  const head=bare?'':`<div class="widget-head"><b class="widget-title">${title}</b>${tools||`<span class="widget-symbol">${ic(icon||'chart')}</span>`}</div>`;
+  return `<article class="widget-card ${pinned?'widget-pinned':''} ${editing?'widget-editing':''}" data-widget="${id}" data-size="${size}" ${pinned?'data-pinned="1"':''}>${head}<div class="widget-body">${body}</div></article>`;
 }
 function waterToday(){const w=widgetPrefs().water,k=dkey();if(w.day===k)return w.ml;const x=w.log.find(z=>z.d===k);return x?x.ml:0}
 function setWater(delta){const w=widgetPrefs().water,k=dkey(),old=waterToday();w.day=k;w.ml=Math.max(0,Math.min(10000,old+delta));const x=w.log.find(z=>z.d===k);if(x)x.ml=w.ml;else w.log.push({d:k,ml:w.ml});w.log=w.log.slice(-90);flush();render()}
 function waterProgress(){const w=widgetPrefs().water,ml=waterToday(),goal=w.goal*1000;return{ml,goal,pct:Math.min(100,100*ml/goal)}}
-function waterWidget(){const w=waterProgress(),lit=(w.ml/1000).toFixed(2).replace('.',L()=='en'?'.':',');return `<div class="water-line"><b>${lit}<small> L</small></b><span>${tr('di','of')} ${fmt(w.goal/1)} L</span></div><div class="widget-track"><i style="width:${w.pct}%"></i></div><div class="widget-actions"><button class="step-mini" data-a="waterminus" aria-label="-250 ml">−</button><span>250 ml</span><button class="step-mini" data-a="waterplus" aria-label="+250 ml">+</button><button class="widget-link" data-go="hydration">${tr('Dettagli','Details')} ${ic('chev')}</button></div>`}
+const fmtL1=ml=>(ml/1000).toFixed(1).replace('.',L()=='en'?'.':',');
+function waterWidget(){const w=waterProgress();return `<div class="hy-top"><div class="water-line"><b>${fmtL1(w.ml)}<small>L</small></b><span>${tr('di','of')} ${fmtL1(w.goal)} L</span></div><div class="hy-btns"><button class="step-mini" data-a="waterminus" aria-label="-250 ml">−</button><button class="step-mini" data-a="waterplus" aria-label="+250 ml">+</button></div></div><div class="widget-track light"><i style="width:${w.pct}%"></i></div><button class="widget-link hy-more" data-go="hydration">${tr('Dettagli','Details')} ${ic('chev')}</button>`}
 function weeklyDoneIds(){const start=weekKey(dkey());return new Set(widgetPrefs().done.filter(x=>x.d>=start&&x.d<addDays(start,7)).map(x=>x.id))}
 function weekDoneDays(){const start=weekKey(dkey()),a=widgetPrefs().done.filter(x=>x.d>=start&&x.d<addDays(start,7));return new Set(a.map(x=>x.d))}
 function weekDayTicks(){const start=weekKey(dkey()),done=weekDoneDays();return Array.from({length:7},(_,i)=>{const d=addDays(start,i);return `<i class="day-tick ${done.has(d)?'on':''}" title="${fmtD(d)}"></i>`}).join('')}
+function weekDayDots(){const start=weekKey(dkey()),done=weekDoneDays(),today=dkey();return Array.from({length:7},(_,i)=>{const d=addDays(start,i),l=new Date(2024,0,1+i).toLocaleDateString(loc(),{weekday:'narrow'}).toUpperCase(),on=done.has(d);return `<span class="wd ${on?'on':''} ${d===today?'today':''}" title="${fmtD(d)}"><i>${on?ic('check'):''}</i><em>${l}</em></span>`}).join('')}
+const FLAME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#FF6A00"/><stop offset="1" stop-color="#FFC24A"/></linearGradient></defs><path class="fl-o" d="M12 2.4c.9 3.7 5.7 5.8 5.7 10.8a5.7 5.7 0 0 1-11.4 0c0-2.2 1-3.8 2.2-4.9.2 1.6 1 2.6 2 2.9C10.2 8.7 10.6 5.6 12 2.4z" fill="url(#flg)"/><path class="fl-i" d="M12 11.2c.5 1.5 2.4 2.4 2.4 4.3a2.4 2.4 0 0 1-4.8 0c0-1 .5-1.7 1-2.2.1.7.4 1 .8 1.1-.1-1 .1-2 .6-3.2z" fill="#FFF1BF"/></svg>';
 function weekWeightChange(){const start=weekKey(dkey()),xs=S.wlog.filter(x=>x.d>=start);if(xs.length>=2)return xs.at(-1).w-xs[0].w;const prev=S.wlog.filter(x=>x.d<start).at(-1),last=xs.at(-1);return prev&&last?last.w-prev.w:null}
-function weightSparkline(){const p=S.wlog.slice(-7);if(p.length<2)return `<div class="weight-spark-empty">${tr('Aggiungi altre pesate per vedere il grafico','Add more weigh-ins to see the graph')}</div>`;const lo=Math.min(...p.map(x=>x.w)),hi=Math.max(...p.map(x=>x.w)),span=Math.max(.2,hi-lo),pts=p.map((x,i)=>`${8+i*184/(p.length-1)},${34-(x.w-lo)/span*26}`).join(' ');return `<svg class="weight-spark" viewBox="0 0 200 42" preserveAspectRatio="none" aria-label="${tr('Grafico del peso','Weight graph')}"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${p.map((x,i)=>`<circle cx="${8+i*184/(p.length-1)}" cy="${34-(x.w-lo)/span*26}" r="2.4" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>`).join('')}</svg>`}
+function weightSparkline(){const p=S.wlog.slice(-7);if(p.length<2)return `<div class="weight-spark-empty">${tr('Aggiungi altre pesate per vedere il grafico','Add more weigh-ins to see the graph')}</div>`;const lo=Math.min(...p.map(x=>x.w)),hi=Math.max(...p.map(x=>x.w)),span=Math.max(.2,hi-lo),xy=p.map((x,i)=>[(i*200/(p.length-1)).toFixed(1),(6+(hi-x.w)/span*30).toFixed(1)]),line=xy.map((q,i)=>(i?'L':'M')+q[0]+' '+q[1]).join('');return `<svg class="weight-spark" viewBox="0 0 200 44" preserveAspectRatio="none" role="img" aria-label="${tr('Grafico del peso','Weight graph')}"><defs><linearGradient id="wsg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent);stop-opacity:.34"/><stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs><path d="${line}L200 44L0 44Z" fill="url(#wsg)"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`}
 function bestPR(){return S.days.flatMap(d=>d.e.map(e=>({e,d,p:S.pr[e.id]}))).filter(x=>x.p&&x.p.w>0).sort((a,b)=>b.p.w-a.p.w)[0]||null}
 function bestLoadedSet(){const a=S.days.flatMap(d=>d.e.flatMap(e=>e.s.filter(x=>has(x.c)).map(x=>({e,d,w:x.c[1],r:x.c[0]})))).filter(x=>x.w>0).sort((a,b)=>b.w-a.w);return a[0]||null}
 function muscleFocus(){const a={};S.days.forEach(d=>d.e.forEach(e=>exG(e).forEach(g=>a[g]=(a[g]||0)+1)));return Object.entries(a).sort((x,y)=>y[1]-x[1])[0]||null}
-function restWidget(){const r=widgetPrefs().rest,remaining=Math.max(0,Math.ceil((r.endAt-Date.now())/1000)),p=r.endAt?Math.max(0,Math.min(1,remaining/(r.duration||90))):0,dash=163.36*(1-p);return `<div class="rest-widget"><div class="rest-dial"><svg viewBox="0 0 64 64" aria-hidden="true"><circle class="rest-dial-bg" cx="32" cy="32" r="26"/><circle class="rest-dial-fg" id="widget-rest-ring" cx="32" cy="32" r="26" stroke-dasharray="163.36" stroke-dashoffset="${dash}"/></svg><b id="widget-rest-time">${clock(remaining)}</b></div><div class="rest-controls"><button data-a="restwidget-minus">−15s</button><button class="skip" data-a="restwidget-skip">${tr('Salta','Skip')}</button><button data-a="restwidget-plus">+15s</button></div><button class="rest-start" data-a="restwidget-start">${remaining?tr('Riavvia','Restart'):tr('Avvia 90 secondi','Start 90 seconds')}</button></div>`}
+function restState(){const r=widgetPrefs().rest,run=r.endAt>Date.now(),remaining=run?Math.max(0,Math.ceil((r.endAt-Date.now())/1000)):0,shown=run?remaining:(r.duration||90),p=run?Math.max(0,Math.min(1,remaining/(r.duration||90))):1;return{run,shown,dash:169.65*(1-p)}}
+function restWidget(){const rs=restState(),remaining=rs.run?1:0,dash=rs.dash;return `<div class="rest-widget"><div class="rest-dial"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="rtg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--hero)"/><stop offset="1" style="stop-color:var(--hero-2)"/></linearGradient></defs><circle class="rest-dial-bg" cx="32" cy="32" r="27"/><circle class="rest-dial-fg" id="widget-rest-ring" cx="32" cy="32" r="27" stroke-dasharray="169.65" stroke-dashoffset="${dash}"/></svg><b id="widget-rest-time">${clock(rs.shown)}</b></div><div class="rest-controls"><button data-a="restwidget-minus" aria-label="-15 s">−15s</button><button class="skip" data-a="restwidget-skip">${tr('Salta','Skip')}</button><button data-a="restwidget-plus" aria-label="+15 s">+15s</button></div><button class="rest-start" data-a="restwidget-start">${remaining?tr('Riavvia','Restart'):tr('Avvia recupero','Start rest')}</button></div>`}
 function workoutTimeString(){const w=widgetPrefs().workout;if(!w.started||w.day!==dkey())return'00:00';const n=Math.max(0,Math.floor((Date.now()-w.started)/1000));return [Math.floor(n/3600),Math.floor(n%3600/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')}
-function workoutTimerWidget(){const w=widgetPrefs().workout,active=!!(w.started&&w.day===dkey());return `<div class="workout-time"><b id="workout-widget-time">${workoutTimeString()}</b><span>${active?tr('Dalla prima serie di oggi','Since today’s first set'):tr('Si avvia alla prima serie','Starts with your first set')}</span></div>${active?`<button class="widget-link" data-a="workoutstop">${tr('Termina sessione','End session')}</button>`:''}`}
+function workoutTimerWidget(){const w=widgetPrefs().workout,active=!!(w.started&&w.day===dkey());return `<div class="workout-time"><div><b id="workout-widget-time">${workoutTimeString()}</b><span>${active?tr('Dalla prima serie di oggi','Since today’s first set'):tr('Parte alla prima serie','Starts with your first set')}</span></div><div class="wt-btns"><button class="wt-btn ${active?'':'on'}" data-a="workoutstart" aria-label="${tr('Avvia','Start')}">${ic('play')}</button><button class="wt-btn" data-a="workoutstop" aria-label="${tr('Ferma','Stop')}" ${active?'':'disabled'}>${ic('stop')}</button></div></div>`}
 function widgetBody(id){
   const st=weekStats(),nDoneIds=weeklyDoneIds(),total=S.days.length,done=Math.min(total,nDoneIds.size),pct=total?100*done/total:0;
   switch(id){
     case'hydration':return waterWidget();
-    case'streak':{const si=streakInfo();return `<div class="streak-widget"><div class="streak-count"><span class="streak-fire">${ic('flame')}</span><b>${si.cur}</b><small>${tr('settimane','weeks')}</small></div><div class="week-ticks">${weekDayTicks()}</div><p>${tr('Un allenamento al giorno conta con almeno l’80% delle serie','A workout day counts at 80% or more of its sets')}</p></div>`}
-    case'weight':{const delta=weekWeightChange(),lost=delta==null?null:-delta,lw=wLast(),txt=lost==null?'–':fmt(Math.abs(lost))+' kg',note=lost==null?tr('variazione da inizio settimana','change since start of week'):lost>=0?tr('persi questa settimana','lost this week'):tr('aumentati questa settimana','gained this week');return `<div class="metric-big">${lost<0&&lost!=null?'+':''}${txt}</div><p>${note}</p>${weightSparkline()}<div class="weight-widget-foot">${lw?`${fmt(lw.w)} kg · ${fmtD(lw.d)}`:tr('Registra il tuo peso in Progress','Log your weight in Progress')}</div>`}
-    case'pr':{const x=bestPR();return x?`<div class="metric-big">${fmt(x.p.w)}<small> kg</small></div><b class="widget-strong">${esc(x.e.n)}</b><p>${tr('Miglior record registrato','Best recorded personal record')}</p>`:`<div class="metric-empty">${tr('Il tuo prossimo PR apparirà qui','Your next PR will appear here')}</div>`}
+    case'streak':{const si=streakInfo();return `<div class="streak-widget"><div class="streak-count"><span class="streak-fire">${FLAME_SVG}</span><b>${si.cur}</b><small>${pl(si.cur,'settimana','settimane','week','weeks')}</small></div><div class="week-dots">${weekDayDots()}</div></div>`}
+    case'weight':{const delta=weekWeightChange(),lw=wLast(),lost=delta==null?null:-delta,note=lost==null?tr('Registra il tuo peso in Progress','Log your weight in Progress'):Math.abs(lost)<.05?tr('Peso stabile questa settimana','Weight steady this week'):lost>0?`${fmt(lost)} kg ${tr('persi questa settimana','lost this week')}`:`+${fmt(-lost)} kg ${tr('questa settimana','this week')}`;return `<div class="metric-big">${lw?fmt(lw.w):'–'}<small> kg</small></div>${weightSparkline()}<p class="wnote">${note}</p>`}
+    case'pr':{const x=bestPR();return x?`<div class="pr-line"><div class="pr-main"><span class="pr-ex">${esc(x.e.n)}</span><div class="metric-big">${fmt(toU(x.p.w))}<small> ${uL()}</small></div></div><span class="pr-cup">${ic('trophy')}</span></div><p>${tr('Miglior record registrato','Best recorded personal record')}</p>`:`<div class="metric-empty">${tr('Il tuo prossimo PR apparirà qui','Your next PR will appear here')}</div>`}
     case'rest':return restWidget();
     case'workoutTimer':return workoutTimerWidget();
-    case'weeklyGoal':return `<div class="goal-widget"><div><b>${done}<small> / ${total}</small></b><span>${tr('workout completati','workouts completed')}</span></div>${ring(pct,'var(--accent)','lg')}</div><p>${tr('Un allenamento conta quando completi almeno l’80% delle serie','A workout counts after at least 80% of its sets')}</p>`;
+    case'weeklyGoal':return `<div class="goal-widget"><div class="goal-txt"><b>${done}<small> / ${total}</small></b><span>${tr('workout completati','workouts completed')}</span></div>${ring(pct,'var(--accent)','lg')}</div><div class="widget-track"><i style="width:${pct}%"></i></div>`;
     case'totalSets':return `<div class="metric-big">${st.done}<small> / ${st.tot}</small></div><p>${tr('serie registrate questa settimana','sets logged this week')}</p><div class="widget-track"><i style="width:${st.tot?100*st.done/st.tot:0}%"></i></div>`;
     case'trainingDays':{const start=weekKey(dkey()),days=Object.keys(S.act||{}).filter(k=>k>=start&&k<addDays(start,7)&&S.act[k]>0).length;return `<div class="metric-big">${days}<small> / 7</small></div><p>${tr('giorni con attività','days with activity')}</p><div class="week-ticks">${weekDayTicks()}</div>`}
-    case'strengthTrend':{const v=weekGain();return `<div class="metric-big">${v==null?'–':(v>0?'+':'')+fmt(v)+'%'}</div><p>${tr('miglioramento medio confrontabile','average comparable improvement')}</p><span class="widget-accent-line"></span>`}
+    case'strengthTrend':{const v=weekGain();return `<div class="metric-big">${v==null?'–':(v>0?'+':'')+fmt(Math.round(v*10)/10)+'%'}</div><p>${tr('miglioramento medio confrontabile','average comparable improvement')}</p><span class="widget-accent-line"></span>`}
     case'currentWorkout':{const nx=nextDay(),d=nx&&nx.d;if(!d)return `<div class="metric-empty">${tr('Crea il tuo primo allenamento','Create your first workout')}</div>`;const a=nDone(d),b=nSets(d);return `<b class="widget-strong">${esc(d.n)}</b><div class="metric-big small">${a}<small> / ${b}</small></div><div class="widget-track"><i style="width:${b?100*a/b:0}%"></i></div>`}
     case'exerciseCount':{const count=S.days.reduce((a,d)=>a+d.e.length,0);return `<div class="metric-big">${count}</div><p>${tr('esercizi nelle tue schede','exercises in your plans')}</p>`}
     case'muscleFocus':{const x=muscleFocus();return x?`<div class="metric-big small">${esc(x[0])}</div><p>${x[1]} ${tr('esercizi dedicati','targeted exercises')}</p>`:`<div class="metric-empty">${tr('Aggiungi esercizi per vedere il focus','Add exercises to see your focus')}</div>`}
@@ -475,8 +483,10 @@ function widgetBody(id){
 }
 let WIDGET_EDIT=false;
 function widgetSizeSheet(id){
-  if(id==='workouts'){sheet(tr('Tutti gli allenamenti','All workouts'),`<p class="desc">${tr('La larghezza si adatta automaticamente al numero di schede. Puoi comunque spostare questo widget nella Home.','Width adapts automatically to the number of plans. You can still move this widget around the Home screen.')}</p>`,`<button class="btn-danger" data-a="widgetremove" data-id="workouts">${ic('trash')}${tr('Rimuovi widget','Remove widget')}</button><span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);return}
-  if(!WIDGET_IDS.includes(id))return;const sizes=WIDGET_SIZES.map(x=>`<button class="widget-size-option ${widgetSize(id)==x?'on':''}" data-a="widgetsetsize" data-id="${id}" data-size="${x}">${x}</button>`).join('');sheet(widgetName(id),`<p class="desc">${tr('Scegli quante colonne × righe occupa questo widget.','Choose how many columns × rows this widget occupies.')}</p><div class="widget-size-grid">${sizes}</div>`,`<button class="btn-danger" data-a="widgetremove" data-id="${id}">${ic('trash')}${tr('Rimuovi widget','Remove widget')}</button><span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`)
+  if(id==='workouts'){sheet(tr('Tutti gli allenamenti','All workouts'),`<p class="desc">${tr('La larghezza si adatta al numero di allenamenti. Puoi spostare questo widget nella Home.','Width adapts to the number of workouts. You can move this widget around the Home screen.')}</p>`,`<button class="btn-danger" data-a="widgetremove" data-id="workouts">${ic('trash')}${tr('Rimuovi widget','Remove widget')}</button><span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);return}
+  if(!WIDGET_IDS.includes(id))return;
+  const sizes=widgetSizesOf(id).map(x=>`<button class="widget-size-option ${widgetSize(id)==x?'on':''}" data-a="widgetsetsize" data-id="${id}" data-size="${x}">${x}</button>`).join('');
+  sheet(widgetName(id),`<p class="desc">${tr('Scegli quante colonne × righe occupa questo widget.','Choose how many columns × rows this widget occupies.')}</p><div class="widget-size-grid">${sizes}</div>`,`<button class="btn-danger" data-a="widgetremove" data-id="${id}">${ic('trash')}${tr('Rimuovi widget','Remove widget')}</button><span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`)
 }
 function widgetCatalog(){
   const w=widgetPrefs(),available=WIDGET_IDS.filter(id=>w.hidden.includes(id));
@@ -487,19 +497,22 @@ function widgetCatalog(){
 function viewHome(){
   const nx=nextDay(),nm=S.profile&&S.profile.name,si=streakInfo();
   const date=cap(new Date().toLocaleDateString(loc(),{weekday:'long',day:'numeric',month:'long'}));
-  let h=`<header class="top dashboard-top"><div><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1><button class="streak-home" data-a="streak" aria-label="${si.cur} ${tr('settimane di streak','streak weeks')}"><span class="streak-flame">${ic('flame')}</span><b>${si.cur}</b></button></div><p>${date}</p></div>${savedChip()}</header>`;
-  if(WIDGET_EDIT)h+=`<div class="widget-edit-note">${tr('Tieni premuto per spostare. Un tocco lungo apre dimensioni e rimozione.','Hold to move. A longer hold opens size and remove options.')}</div>`;
+  let h=`<header class="top dashboard-top"><div><div class="home-greeting"><h1>${greet()}${nm?', '+esc(nm):''}</h1></div><p>${date}</p></div><div class="top-right"><button class="ico" data-a="widgetedit" aria-label="${tr('Personalizza','Customize')}">${ic('sliders')}</button><button class="streak-home" data-a="streak" aria-label="${si.cur} ${tr('settimane di streak','streak weeks')}"><span class="streak-flame">${ic('flame')}</span><b>${si.cur}</b></button></div></header><div class="saved-row">${savedChip()}</div>`;
+  if(WIDGET_EDIT)h+=`<div class="widget-edit-note">${tr('Tieni premuto un widget per spostarlo. Tienilo premuto più a lungo per cambiare dimensione o rimuoverlo.','Hold a widget to move it. Hold longer to resize or remove it.')}</div>`;
   const mb=maintBanner();_mb=mb;
   if(mb)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Termina la settimana','End the week')}</b><span>${tr('Chiudi la settimana di Mantenimento.','Close your Maintenance week.')}</span></div><button class="btn-ghost sm" data-a="maintclose">${tr('Chiudi','Close')}</button></div>`;
   if(CTX.mode=='self'&&META.coachNote)h+=`<div class="remind">${ic('users')}<div><b>${tr('Scheda aggiornata dal tuo coach','Plan updated by your coach')}</b><span>${tr('Controlla allenamenti ed esercizi.','Review workouts and exercises.')}</span></div><button class="btn-ghost sm" data-a="coachok">Ok</button></div>`;
   const dlh=deloadHint();if(dlh)h+=`<div class="remind">${ic('flag')}<div><b>${tr('Riparti con uno scarico','Ease back in')}</b><span>${dlh}</span></div><button class="btn-ghost sm" data-a="dldismiss">Ok</button></div>`;
-  const nextBody=nx?`<span class="widget-eyebrow"><i></i>${nx.resume?tr('Riprendi allenamento','Resume workout'):tr('Prossimo allenamento','Next workout')}</span><h2>${esc(nx.d.n)}</h2><p>${nx.d.e.length} ${pl(nx.d.e.length,'esercizio','esercizi','exercise','exercises')}</p><div class="next-widget-progress"><span>${nDone(nx.d)} / ${nSets(nx.d)} ${tr('serie','sets')}</span><b>${nSets(nx.d)?Math.round(100*nDone(nx.d)/nSets(nx.d)):0}%</b></div><div class="widget-track light"><i style="width:${nSets(nx.d)?100*nDone(nx.d)/nSets(nx.d):0}%"></i></div><button class="next-widget-go" data-go="day/${nx.d.id}" data-start="${nx.d.id}">${ic('dumb')}${nx.resume?tr('Continua','Continue'):tr('Inizia','Start')}</button>`:`<span class="widget-eyebrow"><i></i>${tr('Prossimo allenamento','Next workout')}</span><h2>${tr('Pronto a iniziare?','Ready to start?')}</h2><p>${tr('Crea la tua prima scheda di allenamento.','Create your first workout plan.')}</p><button class="next-widget-go" data-a="newday">${ic('plus')}${tr('Crea allenamento','Create workout')}</button>`;
+  const nd=nx&&nx.d,np=nd&&nSets(nd)?Math.round(100*nDone(nd)/nSets(nd)):0;
+  const nextBody=nd?`<div class="next-top"><span class="widget-eyebrow"><i></i>${nx.resume?tr('Riprendi allenamento','Resume workout'):tr('Prossimo allenamento','Next workout')}</span><span class="next-chip">${np}%</span></div><h2>${esc(nd.n)}</h2><p class="now-meta"><b>${nd.e.length}</b> ${pl(nd.e.length,'esercizio','esercizi','exercise','exercises')} · <b>${nDone(nd)}</b>/${nSets(nd)} ${tr('serie','sets')}</p><div class="widget-track light"><i style="width:${np}%"></i></div><button class="next-widget-go" data-go="day/${nd.id}" data-start="${nd.id}">${ic('dumb')}${nx.resume?tr('Continua','Continue'):tr('Inizia allenamento','Start workout')}</button>`:`<div class="next-top"><span class="widget-eyebrow"><i></i>${tr('Prossimo allenamento','Next workout')}</span></div><h2>${tr('Pronto a iniziare?','Ready to start?')}</h2><p class="now-meta">${tr('Crea la tua prima scheda di allenamento.','Create your first workout plan.')}</p><button class="next-widget-go" data-a="newday">${ic('plus')}${tr('Crea allenamento','Create workout')}</button>`;
   let workoutsBody='';
-  if(S.days.length)workoutsBody=`<div class="workout-widget-list">${sortedDays().map(d=>{const p=nSets(d)?Math.round(100*nDone(d)/nSets(d)):0;return `<button class="workout-widget-row" data-go="day/${d.id}"><span><b>${esc(d.n)}</b><small>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}</small></span><i>${p}%</i></button>`}).join('')}</div><button class="widget-link" data-tab="workouts">${tr('Gestisci allenamenti','Manage workouts')} ${ic('chev')}</button>`;
+  if(S.days.length)workoutsBody=`<p class="hint wl-hint">${ic('target')}${tr('Il numero nel cerchio è il progresso di quell\'allenamento: la percentuale di serie migliorate rispetto all\'ultima volta (– se non c\'è ancora nulla da confrontare).','The number in the circle is that workout\'s progress: the percentage of sets improved vs last time (– if there is nothing to compare yet).')}</p><div class="list wl">${sortedDays().map(d=>`<div class="row" style="--c:${dayCol(d)}"><div class="row-main" data-go="day/${d.id}"><b>${esc(d.n)}</b><span>${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')} · ${nDone(d)}/${nSets(d)} ${tr('serie','sets')}</span></div><div class="rg" role="img" aria-label="${tr('Progresso: serie migliorate rispetto alla volta scorsa','Progress: sets improved vs last time')}">${ring(dpct(d))}<small>${tr('Progresso','Progress')}</small></div><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia','Copy')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button></div>`).join('')}</div>`;
   else workoutsBody=`<div class="metric-empty">${tr('Nessun allenamento aggiunto','No workouts added')}</div><button class="widget-link" data-a="newday">${tr('Crea il primo','Create the first')} ${ic('plus')}</button>`;
   const wd=widgetPrefs(),visible=wd.layout.filter(id=>id==='workouts'?!wd.workoutsHidden:!wd.hidden.includes(id));
-  const cards=visible.map(id=>id==='workouts'?widgetCard('workouts',tr('Tutti gli allenamenti','All workouts'),workoutsBody,`${Math.max(1,Math.min(4,S.days.length||4))}x4`,'list',false,true):widgetCard(id,widgetName(id),widgetBody(id),widgetSize(id),WIDGET_META[id].icon)).join('');
-  h+=`<div class="widget-grid" id="widget-grid">${widgetCard('next',tr('Prossimo allenamento','Next workout'),nextBody,'2x4','dumb',true)}${cards}</div>`;
+  const wcols=Math.max(2,Math.min(4,S.days.length||4));
+  const cards=visible.map(id=>id==='workouts'?widgetCard('workouts',tr('Tutti gli allenamenti','All workouts'),workoutsBody,`${wcols}x4`,'list',false,true):widgetCard(id,widgetName(id),widgetBody(id),widgetSize(id),WIDGET_META[id].icon)).join('');
+  h+=`<div class="widget-wrap"><div class="widget-grid" id="widget-grid">${widgetCard('next',tr('Prossimo allenamento','Next workout'),nextBody,'2x4','dumb',true,true,true)}${cards}</div></div>`;
+  const wk=weekCloseCard();if(wk)h+=wk;
   h+=`<div class="dashboard-actions"><button class="btn-ghost" data-a="widgetedit">${ic('sliders')}${WIDGET_EDIT?tr('Fine modifica','Done'):tr('Personalizza','Customize')}</button><button class="btn-ghost" data-a="widgetcatalog">${ic('plus')}${tr('Aggiungi widget','Add widget')}</button></div>`;
   return h;
 }
@@ -1844,29 +1857,65 @@ document.addEventListener('click',ev=>{
 },true);
 
 /* ---------- widget dashboard: press-hold to drag, longer hold for options ---------- */
-const WDRAG={hold:null,on:null};
+const WDRAG={hold:null,on:null,raf:0,py:0};
 function widgetDragCancel(){if(WDRAG.hold){clearTimeout(WDRAG.hold.timer);WDRAG.hold.card.classList.remove('widget-press');WDRAG.hold=null}}
 function widgetOrderSave(){const grid=$('widget-grid');if(!grid)return;const w=widgetPrefs(),ids=[...grid.querySelectorAll('.widget-card:not(.widget-pinned)')].map(x=>x.dataset.widget).filter(x=>x==='workouts'||WIDGET_IDS.includes(x));w.layout=ids;w.order=ids.filter(x=>WIDGET_IDS.includes(x));flush()}
+/* FLIP: gli altri widget scivolano al nuovo posto (come cariche che si respingono) invece di saltare */
+function widgetFlip(grid,move,skip){
+  const cards=[...grid.children].filter(c=>c!==skip),before=new Map(cards.map(c=>[c,c.getBoundingClientRect()]));
+  move();
+  cards.forEach(c=>{const a=before.get(c),b=c.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)return;
+    c.style.transition='none';c.style.translate=dx+'px '+dy+'px';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.transition='translate .26s cubic-bezier(.2,.8,.2,1)';c.style.translate='';setTimeout(()=>{c.style.transition=''},300)}));
+  });
+}
+function widgetFollow(ev){
+  const d=WDRAG.on;if(!d)return;const card=d.card,grid=$('widget-grid');if(!grid)return;
+  const gr=grid.getBoundingClientRect(),cx=gr.left+card.offsetLeft+card.offsetWidth/2,cy=gr.top+card.offsetTop+card.offsetHeight/2;
+  card.style.translate=(ev.clientX-d.gx-cx)+'px '+(ev.clientY-d.gy-cy)+'px';
+}
+function widgetAutoScroll(){
+  if(!WDRAG.on){WDRAG.raf=0;return}
+  const h=window.innerHeight,y=WDRAG.py;let v=0;if(y<110)v=-Math.ceil((110-y)/7);else if(y>h-170)v=Math.ceil((y-(h-170))/7);
+  if(v){window.scrollBy(0,v);widgetFollow({clientX:WDRAG.px,clientY:WDRAG.py})}
+  WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
+}
 document.addEventListener('pointerdown',ev=>{
   if(WDRAG.hold||WDRAG.on||ev.isPrimary===false||(ev.pointerType==='mouse'&&ev.button!==0))return;
   const card=ev.target.closest('.widget-card:not(.widget-pinned)');if(!card||ev.target.closest('button,input,select,textarea,[data-widget-nodrag]'))return;
   const h={card,x:ev.clientX,y:ev.clientY,id:ev.pointerId,ready:false,moved:false,started:Date.now()};
-  h.timer=setTimeout(()=>{if(WDRAG.hold===h){h.ready=true;card.classList.add('widget-press')}},420);WDRAG.hold=h;
+  h.timer=setTimeout(()=>{if(WDRAG.hold===h){h.ready=true;card.classList.add('widget-press');hap(12)}},420);WDRAG.hold=h;
 },{passive:true});
 document.addEventListener('pointermove',ev=>{
   const h=WDRAG.hold;if(h){if(ev.pointerId!==h.id)return;const distance=Math.hypot(ev.clientX-h.x,ev.clientY-h.y);if(!h.ready&&distance>10){widgetDragCancel();return}
-    if(h.ready&&distance>8){h.moved=true;clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;WDRAG.on={card:h.card,id:h.id};h.card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');hap(15)}
+    if(h.ready&&distance>8){
+      const r=h.card.getBoundingClientRect();h.moved=true;clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;
+      WDRAG.on={card:h.card,id:h.id,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2)};h.card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');hap(15);
+      if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
+    }
   }
   const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;
-  const card=d.card,grid=$('widget-grid');if(!grid)return;card.style.pointerEvents='none';const el=document.elementFromPoint(ev.clientX,ev.clientY);card.style.pointerEvents='';const target=el&&el.closest?el.closest('.widget-card:not(.widget-pinned)'):null;
-  if(target&&target!==card&&target.parentElement===grid){const r=target.getBoundingClientRect(),after=(ev.clientY>r.top+r.height/2)||(Math.abs(ev.clientY-(r.top+r.height/2))<r.height*.22&&ev.clientX>r.left+r.width/2);if(after){if(target.nextElementSibling!==card)target.after(card)}else if(target!==card.nextElementSibling)grid.insertBefore(card,target);}
+  WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;
+  const card=d.card,grid=$('widget-grid');if(!grid)return;
+  card.style.pointerEvents='none';const el=document.elementFromPoint(ev.clientX,ev.clientY);card.style.pointerEvents='';
+  const target=el&&el.closest?el.closest('.widget-card:not(.widget-pinned)'):null;
+  if(target&&target!==card&&target.parentElement===grid){
+    const r=target.getBoundingClientRect(),after=(ev.clientY>r.top+r.height/2)||(Math.abs(ev.clientY-(r.top+r.height/2))<r.height*.22&&ev.clientX>r.left+r.width/2);
+    if(after){if(target.nextElementSibling!==card)widgetFlip(grid,()=>target.after(card),card)}
+    else if(target!==card.nextElementSibling)widgetFlip(grid,()=>grid.insertBefore(card,target),card);
+  }
+  widgetFollow(ev);
 },{passive:true});
 document.addEventListener('pointerup',ev=>{
   const h=WDRAG.hold;if(h&&ev.pointerId===h.id){clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;if(Date.now()-h.started>=1000&&!h.moved)widgetSizeSheet(h.card.dataset.widget);return}
-  const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;WDRAG.on=null;d.card.classList.remove('widget-dragging');document.body.classList.remove('widget-drag-active');widgetOrderSave();
+  const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;WDRAG.on=null;
+  const c=d.card;c.classList.remove('widget-dragging');document.body.classList.remove('widget-drag-active');
+  c.style.transition='translate .22s cubic-bezier(.2,.8,.2,1)';c.style.translate='';setTimeout(()=>{c.style.transition=''},260);
+  widgetOrderSave();
 });
-document.addEventListener('pointercancel',()=>{widgetDragCancel();if(WDRAG.on){WDRAG.on.card.classList.remove('widget-dragging');WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
-document.addEventListener('touchmove',ev=>{if(WDRAG.on&&ev.cancelable)ev.preventDefault()},{passive:false});
+document.addEventListener('pointercancel',()=>{widgetDragCancel();if(WDRAG.on){const c=WDRAG.on.card;c.classList.remove('widget-dragging');c.style.translate='';WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.widget-card')&&(WDRAG.hold||WDRAG.on))ev.preventDefault()});
+document.addEventListener('touchmove',ev=>{if((WDRAG.on||(WDRAG.hold&&WDRAG.hold.ready))&&ev.cancelable)ev.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',ev=>{if(WDRAG.hold||WDRAG.on)ev.preventDefault()});
 
 /* ---------- export CSV ---------- */
@@ -1959,16 +2008,17 @@ document.addEventListener('click',ev=>{
    case 'widgetadd':{const id=t.dataset.id,w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=false;if(!w.layout.includes('workouts'))w.layout.unshift('workouts')}else if(WIDGET_IDS.includes(id)){w.hidden=w.hidden.filter(x=>x!==id);if(!w.order.includes(id))w.order.push(id);if(!w.layout.includes(id))w.layout.push(id)}else break;closeSheet();render();flush();break}
    case 'widgetremove':{const id=t.dataset.id,w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=true;w.layout=w.layout.filter(x=>x!=='workouts')}else if(WIDGET_IDS.includes(id)){w.hidden=[...new Set([...w.hidden,id])];w.order=w.order.filter(x=>x!==id);w.layout=w.layout.filter(x=>x!==id)}else break;closeSheet();WIDGET_EDIT=false;flush();render();break}
    case 'widgetsize':widgetSizeSheet(t.dataset.id);break;
-   case 'widgetsetsize':{const id=t.dataset.id,size=t.dataset.size;if(WIDGET_IDS.includes(id)&&WIDGET_SIZES.includes(size)){widgetPrefs().sizes[id]=size;closeSheet();flush();render()}break}
+   case 'widgetsetsize':{const id=t.dataset.id,size=t.dataset.size;if(WIDGET_IDS.includes(id)&&widgetSizesOf(id).includes(size)){widgetPrefs().sizes[id]=size;closeSheet();flush();render()}break}
    case 'waterplus':setWater(250);break;
    case 'waterminus':setWater(-250);break;
    case 'watergoal':sheet(tr('Obiettivo giornaliero','Daily goal'),`<div class="fg"><label for="water-goal">${tr('Litri al giorno','Litres per day')}</label><input id="water-goal" type="number" min="0.5" max="8" step="0.25" value="${widgetPrefs().water.goal}"></div>`,`<button class="btn-ghost" data-a="closesheet">${tr('Annulla','Cancel')}</button><span class="grow"></span><button class="btn-gold" data-a="watergoalsave">${tr('Salva','Save')}</button>`);break;
    case 'watergoalsave':{const x=num($('water-goal')?.value);if(!x||x<.5||x>8){toast(tr('Inserisci un obiettivo tra 0,5 e 8 litri.','Enter a goal between 0.5 and 8 litres.'));break}widgetPrefs().water.goal=Math.round(x*4)/4;closeSheet();flush();render();break}
-   case 'restwidget-start':{const r=widgetPrefs().rest;r.duration=90;r.endAt=Date.now()+r.duration*1000;flush();render();break}
-   case 'restwidget-plus':{const r=widgetPrefs().rest;r.endAt=Math.max(Date.now(),r.endAt||Date.now())+15000;r.duration=Math.max(15,Math.ceil((r.endAt-Date.now())/1000));flush();render();break}
-   case 'restwidget-minus':{const r=widgetPrefs().rest;r.endAt=r.endAt?Math.max(Date.now(),r.endAt-15000):0;r.duration=Math.max(15,Math.ceil((r.endAt-Date.now())/1000)||r.duration);flush();render();break}
+   case 'restwidget-start':{const r=widgetPrefs().rest;r.endAt=Date.now()+(r.duration||90)*1000;flush();render();break}
+   case 'restwidget-plus':{const r=widgetPrefs().rest;if(r.endAt>Date.now()){r.endAt+=15000;r.duration=Math.max(15,Math.ceil((r.endAt-Date.now())/1000))}else r.duration=Math.min(3600,(r.duration||90)+15);flush();render();break}
+   case 'restwidget-minus':{const r=widgetPrefs().rest;if(r.endAt>Date.now())r.endAt=Math.max(Date.now()+1000,r.endAt-15000);else r.duration=Math.max(15,(r.duration||90)-15);flush();render();break}
    case 'restwidget-skip':{widgetPrefs().rest.endAt=0;flush();render();break}
    case 'workoutstop':{widgetPrefs().workout.started=0;flush();render();break}
+   case 'workoutstart':{const w=widgetPrefs().workout;w.day=dkey();w.started=Date.now();flush();render();break}
    case 'streak':V.pm='records';goTab('progress');break;
    case 'contextedit':{const id=t.dataset.id,k=t.dataset.k;closeSheet();if(k==='day')dayForm(S.days.find(d=>d.id==id));else{const z=findE(id);if(z.e)exForm(z.e)}break}
    case 'contextdelete':{const id=t.dataset.id,k=t.dataset.k;askDelete(k,id);break;}
@@ -2081,7 +2131,7 @@ document.addEventListener('click',ev=>{
 });
 function updateWidgetClocks(){
   const time=$('widget-rest-time'),ring=$('widget-rest-ring');
-  if(time||ring){const r=widgetPrefs().rest,remaining=Math.max(0,Math.ceil((r.endAt-Date.now())/1000)),p=r.endAt?Math.max(0,Math.min(1,remaining/(r.duration||90))):0;if(time)time.textContent=clock(remaining);if(ring)ring.style.strokeDashoffset=String(163.36*(1-p))}
+  if(time||ring){const rs=restState();if(time)time.textContent=clock(rs.shown);if(ring)ring.style.strokeDashoffset=String(rs.dash)}
   const wt=$('workout-widget-time');if(wt)wt.textContent=workoutTimeString();
 }
 setInterval(updateWidgetClocks,1000);
