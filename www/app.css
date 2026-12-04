@@ -1617,3 +1617,121 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-card[data-widget="next"] .widget-body::before{content:none;display:none;animation:none}
 .widget-eyebrow{margin-left:-4px;padding-left:4px}
 @keyframes nextDot{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.5);opacity:1}}
+
+/* ---- 4.0: personalizzazione widget, drag stabile e timer esteso ---- */
+.widget-card.widget-bg-default{
+  background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line)!important;
+}
+.widget-card.widget-bg-accent{
+  background:var(--theme-gradient)!important;color:#fff!important;border-color:transparent!important;
+}
+.widget-card.widget-bg-accent .widget-title,
+.widget-card.widget-bg-accent .widget-symbol,
+.widget-card.widget-bg-accent .widget-body p,
+.widget-card.widget-bg-accent .widget-body small,
+.widget-card.widget-bg-accent .widget-body .metric-empty,
+.widget-card.widget-bg-accent .widget-body .pr-ex,
+.widget-card.widget-bg-accent .widget-body .wnote,
+.widget-card.widget-bg-accent .widget-body .weight-spark-empty,
+.widget-card.widget-bg-accent .widget-body .goal-txt>span,
+.widget-card.widget-bg-accent .widget-body .streak-count>small,
+.widget-card.widget-bg-accent .widget-body .wd em,
+.widget-card.widget-bg-accent .widget-body .widget-strong{color:rgba(255,255,255,.84)!important}
+.widget-card.widget-bg-accent .rest-controls button,
+.widget-card.widget-bg-accent .wt-btn{background:rgba(255,255,255,.2);color:#fff}
+.widget-card.widget-bg-accent .rest-controls .skip,
+.widget-card.widget-bg-accent .rest-start,
+.widget-card.widget-bg-accent .widget-link{color:#fff}
+.widget-card.widget-bg-accent .widget-track{background:rgba(255,255,255,.22)}
+.widget-card.widget-bg-accent .widget-track i{background:#fff}
+.widget-card.widget-bg-accent .widget-accent-line{background:rgba(255,255,255,.85)}
+.widget-card.widget-bg-default[data-widget="next"]::before,
+.widget-card.widget-bg-default[data-widget="next"]::after{display:none!important;animation:none!important}
+.widget-card.widget-bg-default[data-widget="next"] .widget-eyebrow,
+.widget-card.widget-bg-default[data-widget="next"] .now-meta,
+.widget-card.widget-bg-default[data-widget="next"] .now-meta b{color:var(--muted)!important}
+.widget-card.widget-bg-default[data-widget="next"] h2{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;background:none!important}
+.widget-card.widget-bg-default[data-widget="next"] .next-chip{background:var(--surface-2);color:var(--ink)}
+.widget-card.widget-bg-default[data-widget="next"] .widget-eyebrow i{background:var(--accent)}
+.widget-card.widget-bg-default[data-widget="next"] .widget-track.light{background:var(--surface-2)}
+.widget-card.widget-bg-default[data-widget="next"] .widget-track.light i{background:var(--accent)}
+.widget-card.widget-bg-default[data-widget="hydration"] .widget-title,
+.widget-card.widget-bg-default[data-widget="hydration"] .widget-symbol,
+.widget-card.widget-bg-default[data-widget="hydration"] .water-line>span{color:var(--muted)!important}
+.widget-card.widget-bg-default[data-widget="hydration"] .hy-more{color:var(--accent)!important}
+.widget-card.widget-bg-default[data-widget="hydration"] .step-mini{background:var(--surface-2);color:var(--ink)}
+.widget-card.widget-bg-default[data-widget="hydration"] .bowl-in{fill:var(--surface-2)}
+.widget-card.widget-bg-default[data-widget="hydration"] .bowl-rim,
+.widget-card.widget-bg-default[data-widget="hydration"] .bowl-lip,
+.widget-card.widget-bg-default[data-widget="hydration"] .bowl-gloss{stroke:var(--muted)}
+.widget-card.widget-bg-default[data-widget="hydration"] .wave.wa path{fill:color-mix(in srgb,var(--accent) 55%,var(--surface-2))}
+.widget-card.widget-bg-default[data-widget="hydration"] .wave.wb path{fill:color-mix(in srgb,var(--accent) 28%,var(--surface-2))}
+
+/* Il movimento di modifica è lento e minimo, senza micro-spostamenti irregolari. */
+@keyframes widgetEditSlow{from{rotate:-.22deg}to{rotate:.22deg}}
+.widget-card.widget-editing,
+.widget-card.widget-editing:nth-child(even),
+.widget-card.widget-editing:nth-child(3n){animation:widgetEditSlow 1.7s ease-in-out infinite alternate!important;transform-origin:50% 50%}
+.widget-card.widget-editing:nth-child(even){animation-delay:-.35s!important}
+.widget-card.widget-editing:nth-child(3n){animation-delay:-.7s!important}
+
+/* Durante il trascinamento nessuna animazione dei vicini altera le coordinate delle celle. */
+.widget-drag-active .widget-card:not(.widget-dragging){transition:none!important;translate:none!important;transform:none!important;animation:none!important}
+.widget-card.widget-dragging{touch-action:none;will-change:translate}
+
+.widget-pinned-config{position:absolute;z-index:4;top:10px;right:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2);color:#fff}
+.widget-pinned-config svg{width:16px;height:16px}
+.widget-pinned-edit .next-top{padding-right:36px}
+.widget-card.widget-bg-default .widget-pinned-config{background:var(--surface-2);color:var(--ink)}
+
+/* Impostazione sfondo nella scheda del singolo widget. */
+.widget-bg-settings{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.widget-bg-settings>b{display:block;font-size:13px;font-weight:800;margin-bottom:9px}
+.widget-bg-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.widget-bg-choice{min-height:58px;display:flex;align-items:center;gap:7px;padding:8px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2);font-size:12px;font-weight:700;text-align:left}
+.widget-bg-choice.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.widget-bg-choice>svg{width:16px;height:16px;margin-left:auto}
+.widget-bg-sample{width:23px;height:23px;flex:none;border-radius:7px;border:1px solid var(--line)}
+.widget-bg-sample.default{background:var(--surface)}
+.widget-bg-sample.accent{background:var(--theme-gradient);border-color:transparent}
+
+/* Catalogo: anteprime visive, dimensione effettiva e conteggio in Home. */
+.widget-catalog{max-height:62vh;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.widget-catalog-row{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.widget-catalog-preview{position:relative;width:78px;height:66px;flex:none;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink)}
+.wcp-head{height:22px;display:flex;align-items:center;gap:4px;padding:5px 6px}
+.wcp-head>span{display:grid;place-items:center;width:15px;height:15px;color:var(--accent)}
+.wcp-head>span svg{width:14px;height:14px;stroke-width:2.2}
+.wcp-head>i{display:block;height:3px;width:15px;border-radius:4px;background:var(--line)}
+.wcp-head>i:last-child{width:8px;margin-left:auto}
+.wcp-visual{position:absolute;left:8px;right:8px;bottom:7px;height:32px;display:flex;align-items:center;justify-content:center;gap:8px}
+.wcp-ring{width:28px;height:28px;display:block;border:3px solid var(--line);border-top-color:var(--accent);border-right-color:var(--accent);border-radius:50%}
+.wcp-time{font-size:11px;font-weight:850;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.wcp-drop{width:15px;height:15px;border-radius:50% 50% 50% 0;background:var(--theme-gradient);transform:rotate(-45deg)}
+.wcp-bars{height:21px;display:flex;align-items:flex-end;gap:3px}
+.wcp-bars i{display:block;width:5px;height:40%;border-radius:3px 3px 1px 1px;background:var(--accent);opacity:.85}
+.wcp-bars i:nth-child(2){height:75%}.wcp-bars i:nth-child(3){height:55%}.wcp-bars i:nth-child(4){height:90%}
+.wcp-dots{display:flex;align-items:center;gap:3px}
+.wcp-dots i{width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.35}
+.wcp-dots i:nth-child(-n+4){opacity:1}
+.wcp-rows{display:flex;flex-direction:column;justify-content:center;gap:4px;width:100%}
+.wcp-rows i{height:5px;border-radius:4px;background:var(--line)}
+.wcp-rows i:first-child{width:90%;background:color-mix(in srgb,var(--accent) 55%,var(--line))}
+.wcp-rows i:nth-child(2){width:72%}.wcp-rows i:nth-child(3){width:82%}
+.wcp-number{font-size:19px;line-height:1;font-weight:850;letter-spacing:-.06em}
+.wcp-chart{width:42px;height:19px;overflow:visible}
+.wcp-chart path{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.widget-catalog-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+.widget-catalog-info>b{font-size:12.5px;line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+.widget-catalog-info>span,.widget-catalog-info>small{font-size:10.5px;line-height:1.25;color:var(--muted)}
+.widget-catalog-info strong{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.widget-catalog-action{min-width:84px;min-height:34px;padding:0 7px;font-size:10.5px;white-space:nowrap}
+.widget-catalog-action svg{width:14px;height:14px}
+.widget-catalog-action[disabled]{opacity:.65;cursor:default}
+
+/* Il timer di recupero segue la larghezza utile dello schermo, anche con la sidebar desktop. */
+#rest.rest{left:12px!important;right:12px!important;width:auto!important;max-width:none;bottom:calc(78px + env(safe-area-inset-bottom));border-radius:18px}
+@media(min-width:900px){#rest.rest{left:244px!important;right:16px!important;bottom:24px}}
+@media(max-width:370px){.widget-catalog-row{grid-template-columns:68px minmax(0,1fr) auto;gap:7px}.widget-catalog-preview{width:68px}.widget-catalog-action{min-width:68px;font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){.widget-card.widget-editing{animation:none!important}}
+:root[data-motion=reduced] .widget-card.widget-editing{animation:none!important}
