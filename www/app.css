@@ -1582,3 +1582,38 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-catalog-sec em{font-style:normal;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted)}
 .widget-catalog-none{font-size:12.5px;color:var(--muted);margin:6px 0 2px}
 .bub{transform-box:fill-box;transform-origin:center}
+
+
+/* ================= v3.9.9 ================= */
+/* ---- Bowl: boccia 2D rotonda con apertura piccola ---- */
+.bowl{filter:none;width:calc(var(--cell)*1.04)}
+.bowl-shadow{fill:rgba(0,0,0,.16)}
+.bowl-in{fill:rgba(255,255,255,.16)}
+.bowl-rim{fill:none;stroke:rgba(255,255,255,.96);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.bowl-lip{fill:none;stroke:rgba(255,255,255,.96);stroke-width:2.8;stroke-linecap:round}
+.bowl-gloss{fill:none;stroke:rgba(255,255,255,.65);stroke-width:2.8;stroke-linecap:round}
+.wave.wa path{fill:rgba(255,255,255,.94)}
+.wave.wb path{fill:rgba(255,255,255,.46)}
+.bub.b1{fill:rgba(255,255,255,.7)}
+.liq{transform:translateY(calc((100 - var(--lvl,0))*.66px))}
+@keyframes liqIn{from{transform:translateY(66px)}}
+
+/* ---- Total lifted: layout semplice ---- */
+.widget-body .lift-big{display:flex;align-items:baseline;gap:4px;min-width:0}
+.lift-big b{font-size:calc(var(--cell)*.46);line-height:1;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lift-big small{flex:none;font-size:var(--fs-s);font-weight:700;color:var(--muted)}
+.widget-body p.lift-eq{display:block;align-self:auto;padding:0;border-radius:0;background:none;color:var(--muted)!important;font-weight:600;margin:calc(var(--cell)*.06) 0 0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lift-path{display:flex;align-items:center;gap:calc(var(--cell)*.08);margin-top:calc(var(--cell)*.14)}
+.lp-ico{flex:none;width:calc(var(--cell)*.3);height:calc(var(--cell)*.3);min-width:24px;min-height:24px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--muted)}
+.lp-ico.on{background:var(--theme-gradient);color:#fff}
+.lp-ico svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lp-bar{flex:1;height:calc(var(--cell)*.075);min-height:5px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.lp-bar i{display:block;height:100%;border-radius:inherit;background:var(--theme-gradient);transform-origin:left center;transition:width .8s var(--ease)}
+.view-enter .lp-bar i{animation:barGrow 1s var(--ease) .3s backwards}
+.lift-empty{display:flex;align-items:center;gap:calc(var(--cell)*.12)}
+
+/* ---- Next Workout: pulizia ---- */
+.next-widget-go{animation:none!important}
+.widget-card[data-widget="next"] .widget-body::before{content:none;display:none;animation:none}
+.widget-eyebrow{margin-left:-4px;padding-left:4px}
+@keyframes nextDot{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.5);opacity:1}}
