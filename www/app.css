@@ -1800,3 +1800,17 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-card.widget-bg-accent .widget-body .bowl-rim,
 .widget-card.widget-bg-accent .widget-body .bowl-lip,
 .widget-card.widget-bg-accent .widget-body .bowl-gloss{stroke:rgba(255,255,255,.9)}
+
+
+/* ---- Ultima regolazione widget ---- */
+/* Un ciclo piu' breve rende il tremolio in modifica un po' piu' rapido. */
+.widget-card.widget-editing,
+.widget-card.widget-editing:nth-child(even),
+.widget-card.widget-editing:nth-child(3n){animation-duration:1s!important}
+
+/* Next Workout mantiene la grafica e il gradiente, ma non mostra aloni/ombre esterne. */
+.widget-card[data-widget="next"],
+.view-enter .widget-card[data-widget="next"]{
+  animation:none!important;
+  box-shadow:none!important;
+}

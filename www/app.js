@@ -940,18 +940,26 @@ function route(){
   if(p=='day'&&!keep)setTimeout(()=>{const c=document.querySelector('.ex.flow-cur');if(c&&c.scrollIntoView)c.scrollIntoView({block:'center',behavior:'smooth'})},140);
 }
 function render(){const sy=window.scrollY;route();window.scrollTo(0,sy)}
-/* "Tutti gli allenamenti": la scheda e' alta quanto serve per mostrare tutti gli allenamenti, senza scorrimento interno */
+/* "Tutti gli allenamenti": altezza reale del contenuto, senza usare lo spazio
+   gia' assegnato dalla griglia come misura (altrimenti l'altezza cresce a ogni passaggio). */
 function fitWorkouts(){
   const c=document.querySelector('.widget-card[data-widget="workouts"]');if(!c)return;
-  const g=c.parentElement,b=c.querySelector('.widget-body');if(!g||!b||!c.offsetHeight)return;
+  const g=c.parentElement,b=c.querySelector('.widget-body');if(!g||!b)return;
   const cs=getComputedStyle(g),row=parseFloat(cs.gridAutoRows),gap=parseFloat(cs.rowGap)||0;if(!(row>0))return;
-  // Misura il contenuto naturale (scrollHeight), non quello eventualmente compresso dal flex.
-  const natural=Math.max(b.scrollHeight,[...b.children].reduce((sum,x)=>{
-    const k=getComputedStyle(x);return sum+Math.max(x.offsetHeight,x.scrollHeight)+(parseFloat(k.marginTop)||0)+(parseFloat(k.marginBottom)||0);
-  },0));
-  const fixed=c.offsetHeight-b.clientHeight;
-  const rows=Math.max(2,Math.ceil((fixed+natural+gap+2)/(row+gap))),v='span '+rows;
+  const children=[...b.children],bs=getComputedStyle(b),bodyGap=parseFloat(bs.rowGap)||0;
+  // I figli sono flex:none: il loro bounding box rappresenta la loro altezza naturale.
+  // Non usare b.scrollHeight: quando il contenuto e' piu' corto del widget, vale
+  // comunque l'intera altezza assegnata dalla griglia e gonfia la misura.
+  const natural=children.reduce((sum,x)=>{
+    const k=getComputedStyle(x),r=x.getBoundingClientRect();
+    return sum+r.height+(parseFloat(k.marginTop)||0)+(parseFloat(k.marginBottom)||0);
+  },0)+Math.max(0,children.length-1)*bodyGap;
+  const cr=c.getBoundingClientRect(),br=b.getBoundingClientRect();
+  const fixed=Math.max(0,cr.height-br.height),target=Math.ceil(fixed+natural);
+  const rows=Math.max(1,Math.ceil((target+gap)/(row+gap))),v='span '+rows;
   if(c.style.gridRow!==v)c.style.gridRow=v;
+  if(c.style.alignSelf!=='start')c.style.alignSelf='start';
+  if(Math.abs(cr.height-target)>1)c.style.height=target+'px';
 }
 (function(){let q=0;const go=()=>{cancelAnimationFrame(q);q=requestAnimationFrame(()=>{try{fitWorkouts()}catch(e){}})};
   const v=document.getElementById('view');if(v&&window.MutationObserver)new MutationObserver(()=>{go();setTimeout(go,250)}).observe(v,{childList:true});
