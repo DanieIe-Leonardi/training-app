@@ -459,10 +459,16 @@ function widgetCard(id,title,body,size,icon,pinned=false,fixedSize=false,bare=fa
   return `<article class="widget-card ${pinned?'widget-pinned':''} ${editing?'widget-editing':''}" data-widget="${id}" data-size="${size}" ${pinned?'data-pinned="1"':''}>${head}<div class="widget-body">${body}</div></article>`;
 }
 function waterToday(){const w=widgetPrefs().water,k=dkey();if(w.day===k)return w.ml;const x=w.log.find(z=>z.d===k);return x?x.ml:0}
-function setWater(delta){const w=widgetPrefs().water,k=dkey(),old=waterToday();w.day=k;w.ml=Math.max(0,Math.min(10000,old+delta));const x=w.log.find(z=>z.d===k);if(x)x.ml=w.ml;else w.log.push({d:k,ml:w.ml});w.log=w.log.slice(-90);flush();render()}
+function setWater(delta){const w=widgetPrefs().water,k=dkey(),old=waterToday();w.day=k;w.ml=Math.max(0,Math.min(10000,old+delta));const x=w.log.find(z=>z.d===k);if(x)x.ml=w.ml;else w.log.push({d:k,ml:w.ml});w.log=w.log.slice(-90);flush();if(!waterLive())render()}
 function waterProgress(){const w=widgetPrefs().water,ml=waterToday(),goal=w.goal*1000;return{ml,goal,pct:Math.min(100,100*ml/goal)}}
 const fmtL1=ml=>(ml/1000).toFixed(1).replace('.',L()=='en'?'.':',');
-function waterWidget(){const w=waterProgress();return `<div class="hy-top"><div class="water-line"><b>${fmtL1(w.ml)}<small>L</small></b><span>${tr('di','of')} ${fmtL1(w.goal)} L</span></div><div class="hy-btns"><button class="step-mini" data-a="waterminus" aria-label="-250 ml">−</button><button class="step-mini" data-a="waterplus" aria-label="+250 ml">+</button></div></div><div class="widget-track light"><i style="width:${w.pct}%"></i></div><button class="widget-link hy-more" data-go="hydration">${tr('Dettagli','Details')} ${ic('chev')}</button>`}
+const BOWL_D="M8 28H92C92 60 73 82 50 82C27 82 8 60 8 28Z";
+function waterWidget(){const w=waterProgress(),lv=Math.min(100,w.pct||0);
+  return `<div class="hy-wrap"><svg class="bowl" viewBox="0 0 100 90" style="--lvl:${lv}" aria-hidden="true"><defs><clipPath id="bowlclip"><path d="${BOWL_D}"/></clipPath></defs><path class="bowl-in" d="${BOWL_D}"/><g clip-path="url(#bowlclip)"><g class="liq"><g class="wave wb"><path d="M-50 26 q12.5 -5 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V100 H-50Z"/></g><g class="wave wa"><path d="M-50 28 q12.5 -5 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V100 H-50Z"/></g></g></g><path class="bowl-rim" d="${BOWL_D}"/></svg><div class="hy-side"><div class="water-line"><b><span class="hy-v">${fmtL1(w.ml)}</span><small>L</small></b><span class="hy-of">${tr('di','of')} ${fmtL1(w.goal)} L</span></div><div class="hy-btns"><button class="step-mini" data-a="waterminus" aria-label="-250 ml">−</button><button class="step-mini" data-a="waterplus" aria-label="+250 ml">+</button></div></div></div><button class="widget-link hy-more" data-go="hydration">${tr('Dettagli','Details')} ${ic('chev')}</button>`}
+/* aggiorna la bowl sul posto, cosi' il livello sale/scende con una transizione fluida */
+function waterLive(){const q=document.querySelector('.widget-card[data-widget="hydration"] .bowl');if(!q)return false;const c=q.closest('.widget-card'),w=waterProgress();
+  q.style.setProperty('--lvl',Math.min(100,w.pct||0));q.classList.remove('slosh');void q.getBoundingClientRect();q.classList.add('slosh');
+  const v=c.querySelector('.hy-v'),o=c.querySelector('.hy-of');if(v)v.textContent=fmtL1(w.ml);if(o)o.textContent=tr('di','of')+' '+fmtL1(w.goal)+' L';return true}
 /* workout completati questa settimana: calcolati dalle serie reali (>= STREAK_PCT% delle serie di quell'allenamento), quindi sempre allineati */
 function weeklyDoneIds(){const s=new Set();S.days.forEach(d=>{const n=nSets(d);if(n>0&&100*nDone(d)/n>=STREAK_PCT)s.add(d.id)});return s}
 /* giorni attivi della settimana (lun-dom): un giorno con almeno una serie registrata, stessa fonte per numero, barrette e puntini */
@@ -552,11 +558,11 @@ function viewWorkouts(){
   let h=`<header class="page-head"><div><h1>${tr('Allenamenti','Workouts')}</h1><p>${tr('Apri un allenamento per registrare le serie','Open a workout to log your sets')}</p></div></header>`;
   if(!S.days.length)return h+`<div class="empty"><div class="ico acc">${ic('list')}</div><p>${tr('Nessun allenamento ancora.','No workouts yet.')}</p><button class="btn-gold" data-a="newday">${ic('plus')}${tr('Nuovo allenamento','New workout')}</button></div>`;
   h+=`<div class="wk-grid">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d);
-    return `<div class="wk" style="--c:${dayCol(d)}"><h4>${esc(d.n)}</h4><div class="tools"><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button><button class="ico del" data-a="delday" data-d="${d.id}" aria-label="${tr('Elimina','Delete')}">${ic('trash')}</button></div>
-    <div class="meta">${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}, ${f}/${t} ${tr('serie registrate','sets logged')}</div>
-    <div class="wk-cmp${t&&f>=t?' full':''}" role="img" aria-label="${tr('Completamento','Completion')} ${t?Math.round(100*f/t):0}%"><span class="wk-cmp-pct">${t?Math.round(100*f/t):0}%</span><div class="wk-cmp-main"><div class="wk-cmp-bar"><i style="width:${t?100*f/t:0}%"></i></div><small>${tr('completato','completed')}</small></div></div>
-    <ul>${d.e.map(e=>`<li><i style="--c:${col(e.g)}"></i><em>${esc(e.n)}</em><span>${exInfo(e)}</span></li>`).join('')}${!d.e.length?`<li class="more">${tr('Nessun esercizio','No exercises')}</li>`:''}</ul>
-    <button class="btn-ghost block" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${tr('Apri allenamento','Open workout')}</button></div>`}).join('')+`</div>`;
+    const pc=t?Math.round(100*f/t):0,op=WKO.has(String(d.id));
+    return `<div class="wk${op?' open':''}" data-d="${d.id}" style="--c:${dayCol(d)}"><h4>${esc(d.n)}</h4><div class="tools"><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button><button class="ico del" data-a="delday" data-d="${d.id}" aria-label="${tr('Elimina','Delete')}">${ic('trash')}</button></div>
+    <button class="wk-tg" data-a="wktog" aria-expanded="${op}" aria-label="${tr('Mostra o nascondi gli esercizi','Show or hide exercises')}"><span class="wk-cmp${t&&f>=t?' full':''}"><span class="wk-cmp-pct">${pc}%</span><span class="wk-cmp-main"><span class="wk-cmp-bar"><i style="width:${t?100*f/t:0}%"></i></span><small>${f}/${t} ${tr('serie','sets')} · ${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}</small></span><span class="wk-chev">${ic('chev')}</span></span></button>
+    <div class="wk-body"><div class="wk-in"><ul>${d.e.map(e=>`<li><i style="--c:${col(e.g)}"></i><em>${esc(e.n)}</em><span>${exInfo(e)}</span></li>`).join('')}${!d.e.length?`<li class="more">${tr('Nessun esercizio','No exercises')}</li>`:''}</ul>
+    <button class="btn-ghost block" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${tr('Apri allenamento','Open workout')}</button></div></div></div>`}).join('')+`</div>`;
   return h;
 }
 const pvLine=(p,j,U)=>`${p[j]==null?'–':fmt(p[j])}×${p[j+1]==null?'–':fmt(rU(p[j+1]))}${U}${p[j+2]?` · ${fmt(p[j+2])}sp`:''}`;
@@ -574,6 +580,7 @@ function exTags(e,M,sm){
 }
 /* esercizi a tendina: chiusi di default, quelli aperti a mano restano aperti tra un render e l'altro */
 const EXO=new Set();
+const WKO=new Set();
 const exDone=e=>e.s.length>0&&e.s.every(x=>has(x.c));
 const exSum=e=>esc(exG(e).join(' · '))+(e.eq?' · '+esc(eqLabel(e)):'');
 const exNote=e=>e.note?`<div class="ex-note">${ic('note')}<div><small>${tr('Nota','Note')}</small><p>${esc(e.note)}</p></div></div>`:'';
@@ -2092,6 +2099,7 @@ document.addEventListener('click',ev=>{
    case 'delex':{askDelete('ex',t.dataset.e);break}
    case 'adds':{const l=E.s.at(-1);E.s.push({p:l?l.p.slice():b7(),c:b7()});flush();render();break}
    case 'rms':if(E.s.length>1){const l=E.s.at(-1);const hadData=l.c.some(x=>x!=null);const u=undoSnap(tr('Serie rimossa','Set removed'));E.s.pop();flush();render();if(hadData)u()}break;
+   case 'wktog':{const w=t.closest('.wk');if(!w)break;const on=!w.classList.contains('open'),k=String(w.dataset.d);w.classList.toggle('open',on);on?WKO.add(k):WKO.delete(k);t.setAttribute('aria-expanded',on);break}
    case 'extog':{const xe=t.closest('.ex');if(!xe)break;const on=!xe.classList.contains('open');xe.classList.toggle('open',on);on?EXO.add(xe.id.slice(2)):EXO.delete(xe.id.slice(2));const tg=xe.querySelector('.ex-tg'),ch=xe.querySelector('.ex-chev');if(tg)tg.setAttribute('aria-expanded',on);if(ch)ch.setAttribute('aria-expanded',on);if(!on&&t.closest('.ex-body'))xe.scrollIntoView({block:'nearest',behavior:'smooth'});break}
    case 'drop':{const st=t.closest('.set'),on=!st.classList.contains('open');st.classList.toggle('open',on);if(st.dataset.k)DROPM.set(st.dataset.k,on);t.setAttribute('aria-expanded',on);break}
    case 'same':{const s=E.s[+t.dataset.s];if(!has(s.p)){toast(tr('Non c\'è una volta scorsa da ripetere: scrivi tu rep e peso.','There is no last time to repeat: enter reps and weight yourself.'));break}s.c=s.p.slice();s.c[6]=null;trackSet(E,+t.dataset.s);flush();render();break}

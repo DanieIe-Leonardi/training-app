@@ -1380,3 +1380,109 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .pgrid .pdot::after{content:"";position:absolute;inset:0;border-radius:14px;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.28);opacity:0;transform:scale(.94);transition:opacity .2s,transform .25s var(--spring);pointer-events:none}
 .pgrid .pdot.on::after{opacity:1;transform:scale(1)}
 .pgrid .pdot.pcus:not(.set) i{background:linear-gradient(120deg,#FF5A5F,#FFB84D,#F2E94E,#4ADE80,#38BDF8,#818CF8,#E879F9)}
+
+
+/* ================= v3.9.7 ================= */
+/* ---- Allenamenti a tendina, percentuale sempre visibile ---- */
+.wk-tg{display:block;width:100%;text-align:left;padding:0;margin:2px 0 0;background:none;border:0;border-radius:16px;color:inherit;font:inherit;cursor:pointer;min-height:0}
+.wk-tg .wk-cmp{margin:6px 0 0}
+.wk-cmp-main{display:flex}
+.wk-cmp-bar{display:block}
+.wk-chev{flex:none;display:grid;place-items:center;width:26px;height:26px;color:var(--muted)}
+.wk-chev svg{width:20px;height:20px;transition:transform .3s var(--spring)}
+.wk.open .wk-chev svg{transform:rotate(90deg)}
+.wk-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--spring)}
+.wk.open .wk-body{grid-template-rows:1fr}
+.wk-in{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s .32s}
+.wk.open .wk-in{visibility:visible;transition-delay:0s;padding-top:12px}
+
+/* ---- Idratazione: bowl con liquido ---- */
+.hy-wrap{display:flex;align-items:center;gap:calc(var(--cell)*.1);min-width:0}
+.hy-side{display:flex;flex-direction:column;gap:calc(var(--cell)*.08);min-width:0}
+.hy-side .water-line>b{font-size:calc(var(--cell)*.34)}
+.bowl{flex:none;width:calc(var(--cell)*.98);height:auto;overflow:visible;transform-origin:50% 92%}
+.bowl-in{fill:rgba(255,255,255,.14)}
+.bowl-rim{fill:none;stroke:rgba(255,255,255,.95);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.liq{transform:translateY(calc((100 - var(--lvl,0))*.6px));transition:transform 1s cubic-bezier(.34,1.35,.5,1)}
+.wave{animation:waveMove 2.6s linear infinite}
+.wave.wb{animation-duration:4.4s;animation-direction:reverse}
+.wave.wa path{fill:rgba(255,255,255,.93)}
+.wave.wb path{fill:rgba(255,255,255,.5)}
+.bowl.slosh{animation:bowlSlosh .75s ease-in-out}
+.view-enter .liq{animation:liqIn 1.2s cubic-bezier(.34,1.2,.5,1) .25s backwards}
+@keyframes waveMove{to{transform:translateX(-50px)}}
+@keyframes liqIn{from{transform:translateY(60px)}}
+@keyframes bowlSlosh{0%{transform:rotate(0)}22%{transform:rotate(-8deg) scale(1.04)}55%{transform:rotate(6deg)}80%{transform:rotate(-2deg)}100%{transform:rotate(0)}}
+
+/* ---- Entrata dei widget (a cascata) e animazioni interne ---- */
+@keyframes widgetIn{from{opacity:0;transform:translateY(18px) scale(.93)}}
+@keyframes numPop{from{opacity:0;transform:translateY(8px) scale(.88)}}
+@keyframes barGrow{from{transform:scaleX(0)}}
+@keyframes dotPop{from{transform:scale(0)}}
+@keyframes tickGrow{from{transform:scaleY(0);opacity:0}}
+@keyframes sparkWipe{from{clip-path:inset(0 100% 0 0)}}
+@keyframes cupBob{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-3px) rotate(5deg)}}
+@keyframes liftFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes iconPop{0%{transform:scale(.4) rotate(-20deg);opacity:0}70%{transform:scale(1.12) rotate(4deg)}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes trackShine{0%{transform:translateX(-110%)}60%,100%{transform:translateX(110%)}}
+@keyframes lineFlow{to{background-position:200% 0}}
+@keyframes todayPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 7px transparent}}
+@keyframes btnPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 50%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+@keyframes dialBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.view-enter .widget-card{animation:widgetIn .65s var(--spring) backwards}
+.view-enter .widget-card:nth-child(1){animation-delay:0.00s}
+.view-enter .widget-card:nth-child(2){animation-delay:0.05s}
+.view-enter .widget-card:nth-child(3){animation-delay:0.10s}
+.view-enter .widget-card:nth-child(4){animation-delay:0.15s}
+.view-enter .widget-card:nth-child(5){animation-delay:0.20s}
+.view-enter .widget-card:nth-child(6){animation-delay:0.25s}
+.view-enter .widget-card:nth-child(7){animation-delay:0.30s}
+.view-enter .widget-card:nth-child(8){animation-delay:0.35s}
+.view-enter .widget-card:nth-child(9){animation-delay:0.40s}
+.view-enter .widget-card:nth-child(10){animation-delay:0.45s}
+.view-enter .widget-card:nth-child(11){animation-delay:0.50s}
+.view-enter .widget-card:nth-child(12){animation-delay:0.55s}
+.view-enter .metric-big,.view-enter .goal-txt b,.view-enter .lift-num b,.view-enter .rest-dial>b{animation:numPop .7s var(--spring) .25s backwards}
+.widget-track i,.wk-cmp-bar i{transform-origin:left center}
+.view-enter .widget-track i,.view-enter .wk-cmp-bar i{animation:barGrow 1s var(--ease) .3s backwards}
+.widget-track i{position:relative;overflow:hidden}
+.widget-track i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-110%);animation:trackShine 3s ease-in-out 1.2s infinite}
+.view-enter .wd i{animation:dotPop .5s var(--spring) backwards}
+.wd.today i{animation:todayPulse 2.2s ease-out infinite}
+.view-enter .wd:nth-child(1) i{animation-delay:.35s}.view-enter .wd:nth-child(2) i{animation-delay:.4s}.view-enter .wd:nth-child(3) i{animation-delay:.45s}.view-enter .wd:nth-child(4) i{animation-delay:.5s}.view-enter .wd:nth-child(5) i{animation-delay:.55s}.view-enter .wd:nth-child(6) i{animation-delay:.6s}.view-enter .wd:nth-child(7) i{animation-delay:.65s}
+.day-tick{transform-origin:50% 100%}
+.view-enter .day-tick{animation:tickGrow .55s var(--spring) backwards}
+.view-enter .day-tick:nth-child(1){animation-delay:.3s}.view-enter .day-tick:nth-child(2){animation-delay:.36s}.view-enter .day-tick:nth-child(3){animation-delay:.42s}.view-enter .day-tick:nth-child(4){animation-delay:.48s}.view-enter .day-tick:nth-child(5){animation-delay:.54s}.view-enter .day-tick:nth-child(6){animation-delay:.6s}.view-enter .day-tick:nth-child(7){animation-delay:.66s}
+.view-enter .weight-spark{animation:sparkWipe 1s var(--ease) .3s backwards}
+.pr-cup{animation:cupBob 3.4s ease-in-out infinite;transform-origin:50% 80%}
+.lift-ico{animation:liftFloat 3.2s ease-in-out infinite}
+.view-enter .lift-ico svg{animation:iconPop .8s var(--spring) .35s backwards}
+.widget-accent-line{background:linear-gradient(90deg,var(--hero),var(--hero-2),var(--hero));background-size:200% 100%;animation:lineFlow 3s linear infinite}
+.view-enter .widget-accent-line{transform-origin:left;animation:barGrow .9s var(--ease) .3s backwards,lineFlow 3s linear infinite}
+.wt-btn.on{animation:btnPulse 1.8s ease-out infinite}
+.rest-dial svg{animation:dialBreath 4.5s ease-in-out infinite}
+.rest-start{position:relative;overflow:hidden}
+
+/* ---- Next Workout: molto piu animato ---- */
+.widget-card[data-widget="next"]::before{filter:blur(16px);animation:nextFade 8s ease-in-out infinite,nextDriftA 11s ease-in-out infinite alternate}
+.widget-card[data-widget="next"]::after{filter:blur(14px);animation:nextFade 8s ease-in-out -4s infinite,nextDriftB 14s ease-in-out infinite alternate}
+@keyframes nextFade{0%,100%{opacity:.05}50%{opacity:1}}
+@keyframes nextDriftA{0%{transform:translate3d(-14%,-10%,0) rotate(0deg) scale(.95)}50%{transform:translate3d(4%,12%,0) rotate(30deg) scale(1.2)}100%{transform:translate3d(16%,-4%,0) rotate(-14deg) scale(1.05)}}
+@keyframes nextDriftB{0%{transform:translate3d(14%,8%,0) rotate(0deg) scale(1.2)}50%{transform:translate3d(-6%,-12%,0) rotate(-34deg) scale(.95)}100%{transform:translate3d(-16%,6%,0) rotate(18deg) scale(1.15)}}
+.widget-card[data-widget="next"] .widget-body::before{content:"";position:absolute;inset:-70px;z-index:-1;pointer-events:none;background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.26) 50%,transparent 62%);transform:translateX(-120%);animation:nextSweep 5s ease-in-out infinite}
+@keyframes nextSweep{0%,45%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.widget-eyebrow i{animation:nextDot 1.6s ease-in-out infinite}
+@keyframes nextDot{0%,100%{transform:scale(1);opacity:.85;box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{transform:scale(1.35);opacity:1;box-shadow:0 0 0 6px rgba(255,255,255,0)}}
+.next-chip{animation:nextChip 2.6s ease-in-out infinite}
+@keyframes nextChip{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.widget-card[data-widget="next"] h2{animation:nextTitle 6s ease-in-out infinite alternate;background:linear-gradient(90deg,#fff 0%,#fff 40%,rgba(255,255,255,.72) 50%,#fff 60%,#fff 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+@keyframes nextTitle{0%{background-position:100% 0}100%{background-position:0 0}}
+.next-widget-go{animation:goPulse 2.2s ease-out infinite}
+@keyframes goPulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}70%{box-shadow:0 0 0 12px rgba(255,255,255,0)}100%{box-shadow:0 0 0 0 rgba(255,255,255,0)}}
+.view-enter .widget-card[data-widget="next"] h2{animation:numPop .7s var(--spring) .3s backwards,nextTitle 6s ease-in-out .9s infinite alternate}
+
+@media(prefers-reduced-motion:reduce){
+  .wave,.pr-cup,.lift-ico,.widget-accent-line,.wt-btn.on,.rest-dial svg,.widget-track i::after,.wd.today i,.widget-eyebrow i,.next-chip,.next-widget-go,.widget-card[data-widget="next"] .widget-body::before,.widget-card[data-widget="next"] h2{animation:none}
+  .view-enter .widget-card,.view-enter .liq{animation:none}
+}
+:root[data-motion=reduced] .wave,:root[data-motion=reduced] .pr-cup,:root[data-motion=reduced] .lift-ico,:root[data-motion=reduced] .widget-accent-line,:root[data-motion=reduced] .wt-btn.on,:root[data-motion=reduced] .rest-dial svg,:root[data-motion=reduced] .widget-track i::after,:root[data-motion=reduced] .wd.today i,:root[data-motion=reduced] .widget-eyebrow i,:root[data-motion=reduced] .next-chip,:root[data-motion=reduced] .next-widget-go,:root[data-motion=reduced] .widget-card[data-widget="next"] .widget-body::before{animation:none}
