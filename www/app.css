@@ -1486,3 +1486,99 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
   .view-enter .widget-card,.view-enter .liq{animation:none}
 }
 :root[data-motion=reduced] .wave,:root[data-motion=reduced] .pr-cup,:root[data-motion=reduced] .lift-ico,:root[data-motion=reduced] .widget-accent-line,:root[data-motion=reduced] .wt-btn.on,:root[data-motion=reduced] .rest-dial svg,:root[data-motion=reduced] .widget-track i::after,:root[data-motion=reduced] .wd.today i,:root[data-motion=reduced] .widget-eyebrow i,:root[data-motion=reduced] .next-chip,:root[data-motion=reduced] .next-widget-go,:root[data-motion=reduced] .widget-card[data-widget="next"] .widget-body::before{animation:none}
+
+
+/* ================= v3.9.8 ================= */
+/* ---- 1. Next Workout: l'animazione arriva fino al bordo della scheda ---- */
+.widget-card[data-widget="next"] .widget-body{overflow:visible}
+.widget-card[data-widget="next"]{animation:nextGlow 5.5s ease-in-out infinite}
+.view-enter .widget-card[data-widget="next"]{animation:widgetIn .65s var(--spring) backwards,nextGlow 5.5s ease-in-out infinite}
+@keyframes nextGlow{0%,100%{box-shadow:0 14px 30px -18px color-mix(in srgb,var(--accent) 80%,transparent),0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 20px 46px -12px color-mix(in srgb,var(--accent) 95%,transparent),0 0 0 2px rgba(255,255,255,.14)}}
+
+/* ---- 2. Bowl idratazione ---- */
+.bowl{width:calc(var(--cell)*1.02);filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}
+.bowl-shadow{fill:rgba(0,0,0,.2)}
+.bowl-foot{fill:rgba(255,255,255,.55)}
+.bowl-in{fill:url(#bwGlass)}
+.bowl-lip-back{fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.45);stroke-width:1.2}
+.bowl-lip{fill:none;stroke:rgba(255,255,255,.98);stroke-width:2.2}
+.bowl-rim{fill:none;stroke:rgba(255,255,255,.95);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.bowl-gloss{fill:none;stroke:rgba(255,255,255,.7);stroke-width:2.6;stroke-linecap:round}
+.wave.wa path{fill:url(#bwLiq)}
+.wave.wb path{fill:rgba(255,255,255,.45)}
+.bub{fill:rgba(255,255,255,.85);opacity:0;animation:bubUp 3.6s ease-in infinite}
+.bub.b2{animation-duration:4.8s;animation-delay:-1.4s}
+.bub.b3{animation-duration:4.1s;animation-delay:-2.6s}
+.bub.b1{fill:rgba(120,170,255,.55)}
+@keyframes bubUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:.9}100%{transform:translateY(-40px) scale(1);opacity:0}}
+
+/* ---- 3. Total lifted ---- */
+.lift-widget{gap:calc(var(--cell)*.14);align-items:center}
+.lift-badge{position:relative;flex:none;width:calc(var(--cell)*.66);aspect-ratio:1;display:grid;place-items:center}
+.lift-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.lr-bg{fill:none;stroke:var(--surface-2);stroke-width:4.2}
+.lr-fg{fill:none;stroke:var(--accent);stroke-width:4.2;stroke-linecap:round;transition:stroke-dasharray .9s var(--ease)}
+.view-enter .lr-fg{animation:ringIn 1.1s var(--ease) .3s backwards}
+.lift-ico{width:76%;height:76%;border-radius:50%;box-shadow:0 5px 12px -5px var(--accent)}
+.lift-ico svg{width:56%;height:56%}
+.lift-num b{font-size:calc(var(--cell)*.36)}
+.lift-eq{display:inline-block;align-self:flex-start;margin-top:calc(var(--cell)*.08)!important;padding:calc(var(--cell)*.03) calc(var(--cell)*.1);border-radius:99px;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)!important;font-weight:750;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lift-ladder{display:flex;align-items:center;margin-top:calc(var(--cell)*.12)}
+.lift-ladder i{flex:none;width:calc(var(--cell)*.11);height:calc(var(--cell)*.11);min-width:7px;min-height:7px;border-radius:50%;background:var(--surface-2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.lift-ladder i.on{background:var(--accent);box-shadow:none}
+.lift-ladder i.cur{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 28%,transparent)}
+.lift-ladder u{flex:1;height:3px;margin:0 2px;border-radius:99px;background:linear-gradient(90deg,var(--accent) var(--f,0%),var(--surface-2) var(--f,0%))}
+
+/* ---- 4. Animazioni sfasate tra widget ---- */
+.widget-card{--d:-1.5s;--k:1;--wd:.3s}
+.widget-card:nth-child(1){--d:0s;--k:1;--wd:.26s}
+.widget-card:nth-child(2){--d:-2.3s;--k:1.17;--wd:.33s}
+.widget-card:nth-child(3){--d:-4.1s;--k:.88;--wd:.29s}
+.widget-card:nth-child(4){--d:-1.1s;--k:1.31;--wd:.37s}
+.widget-card:nth-child(5){--d:-5.7s;--k:.94;--wd:.24s}
+.widget-card:nth-child(6){--d:-3.2s;--k:1.12;--wd:.31s}
+.widget-card:nth-child(7){--d:-.7s;--k:.83;--wd:.35s}
+.widget-card:nth-child(8){--d:-6.3s;--k:1.24;--wd:.27s}
+.widget-card:nth-child(9){--d:-2.9s;--k:1.05;--wd:.3s}
+.widget-card:nth-child(10){--d:-4.8s;--k:.91;--wd:.25s}
+.widget-card:nth-child(11){--d:-1.8s;--k:1.19;--wd:.34s}
+.widget-card:nth-child(12){--d:-5.2s;--k:.97;--wd:.28s}
+.widget-track i::after{animation:trackShine calc(3s*var(--k)) ease-in-out var(--d) infinite}
+.wd.today i{animation:todayPulse calc(2.2s*var(--k)) ease-out calc(var(--d)*.6) infinite}
+.pr-cup{animation:cupBob calc(3.4s*var(--k)) ease-in-out var(--d) infinite}
+.lift-badge{animation:liftFloat calc(3.2s*var(--k)) ease-in-out var(--d) infinite}
+.widget-accent-line{animation:lineFlow calc(3s*var(--k)) linear var(--d) infinite}
+.view-enter .widget-accent-line{animation:barGrow .9s var(--ease) .3s backwards,lineFlow calc(3s*var(--k)) linear var(--d) infinite}
+.wt-btn.on{animation:btnPulse calc(1.8s*var(--k)) ease-out var(--d) infinite}
+.rest-dial svg{animation:dialBreath calc(4.5s*var(--k)) ease-in-out var(--d) infinite}
+.streak-fire{animation-duration:calc(1.7s*var(--k));animation-delay:var(--d)}
+.wave{animation:waveMove calc(2.6s*var(--k)) linear var(--d) infinite}
+.wave.wb{animation:waveMove calc(4.4s*var(--k)) linear calc(var(--d)*.5) infinite reverse}
+.bub{animation-delay:var(--d)}
+.bub.b2{animation-delay:calc(var(--d) - 1.4s)}
+.bub.b3{animation-delay:calc(var(--d) - 2.6s)}
+.widget-card[data-widget="next"] .widget-body::before{animation:nextSweep 5s ease-in-out var(--d) infinite}
+.widget-eyebrow i{animation:nextDot 1.6s ease-in-out -.4s infinite}
+.next-chip{animation:nextChip 2.6s ease-in-out -1.1s infinite}
+.next-widget-go{animation:goPulse 2.2s ease-out -.7s infinite}
+.lift-ico{animation:none}
+
+/* ---- 6. Modalita' modifica: ondeggiamento irregolare e frequente ---- */
+@keyframes wiggleA{0%{transform:rotate(-1.5deg) translate(0,0)}9%{transform:rotate(1.2deg) translate(.8px,-1px)}21%{transform:rotate(-.7deg) translate(-1px,.6px)}34%{transform:rotate(1.8deg) translate(.5px,.9px)}47%{transform:rotate(-1.1deg) translate(-.6px,-.7px)}61%{transform:rotate(.5deg) translate(1px,.4px)}76%{transform:rotate(-1.7deg) translate(-.4px,-.9px)}89%{transform:rotate(1deg) translate(.7px,.5px)}100%{transform:rotate(-1.5deg) translate(0,0)}}
+@keyframes wiggleB{0%{transform:rotate(1.3deg) translate(0,0)}13%{transform:rotate(-1.6deg) translate(-.7px,.9px)}26%{transform:rotate(.8deg) translate(.9px,-.5px)}39%{transform:rotate(-.9deg) translate(.4px,1px)}52%{transform:rotate(1.7deg) translate(-.9px,-.6px)}66%{transform:rotate(-1.3deg) translate(.6px,.7px)}79%{transform:rotate(.6deg) translate(-.8px,-.4px)}91%{transform:rotate(-1.8deg) translate(.5px,.8px)}100%{transform:rotate(1.3deg) translate(0,0)}}
+.widget-editing{animation:wiggleA var(--wd,.3s) linear var(--d) infinite;transform-origin:50% 50%}
+.widget-editing:nth-child(even){animation-name:wiggleB;animation-duration:calc(var(--wd,.3s)*1.13)}
+.widget-editing:nth-child(3n){animation-direction:reverse}
+.widget-card.widget-dragging{animation:none!important}
+@media(prefers-reduced-motion:reduce){
+  .bub,.lift-badge,.widget-card[data-widget="next"],.view-enter .widget-card[data-widget="next"]{animation:none}
+  .widget-card.widget-editing{animation:none!important}
+}
+:root[data-motion=reduced] .widget-card.widget-editing,:root[data-motion=reduced] .bub,:root[data-motion=reduced] .widget-card[data-widget="next"]{animation:none!important}
+
+/* ---- 5. Catalogo widget a sezioni ---- */
+.widget-catalog-sec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 0 2px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.widget-catalog-sec:first-child{margin-top:0}
+.widget-catalog-sec em{font-style:normal;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted)}
+.widget-catalog-none{font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+.bub{transform-box:fill-box;transform-origin:center}
