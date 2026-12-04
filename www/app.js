@@ -537,7 +537,7 @@ function widgetSizeSheet(id){
   if(!WIDGET_BG_IDS.includes(id))return;
   const bg=widgetBackgroundOptions(id),title=widgetName(id);
   if(id==='next'){
-    sheet(title,`<p class="desc">${tr('Questo widget resta fissato in cima alla Home. Puoi scegliere il suo sfondo.','This widget stays pinned at the top of Home. You can choose its background.')}</p>${bg}`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);return;
+    sheet(title,`<p class="desc">${tr('Posizione e dimensioni restano fisse. Puoi personalizzare lo sfondo del widget.','Position and size stay fixed. You can customize the widget background.')}</p>${bg}`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);return;
   }
   if(id==='workouts'){
     sheet(title,`<p class="desc">${tr('La larghezza si adatta al numero di allenamenti. Puoi spostare questo widget nella Home.','Width adapts to the number of workouts. You can move this widget around the Home screen.')}</p>${bg}`,`<button class="btn-danger" data-a="widgetremove" data-id="workouts">${ic('trash')}${tr('Rimuovi widget','Remove widget')}</button><span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);return;
@@ -945,9 +945,14 @@ function fitWorkouts(){
   const c=document.querySelector('.widget-card[data-widget="workouts"]');if(!c)return;
   const g=c.parentElement,b=c.querySelector('.widget-body');if(!g||!b||!c.offsetHeight)return;
   const cs=getComputedStyle(g),row=parseFloat(cs.gridAutoRows),gap=parseFloat(cs.rowGap)||0;if(!(row>0))return;
-  let h=0;[...b.children].forEach(x=>{const k=getComputedStyle(x);h+=x.offsetHeight+(parseFloat(k.marginTop)||0)+(parseFloat(k.marginBottom)||0)});
-  const rows=Math.max(2,Math.ceil((c.offsetHeight-b.offsetHeight+h+gap+2)/(row+gap))),v='span '+rows;
-  if(c.style.gridRow!==v)c.style.gridRow=v}
+  // Misura il contenuto naturale (scrollHeight), non quello eventualmente compresso dal flex.
+  const natural=Math.max(b.scrollHeight,[...b.children].reduce((sum,x)=>{
+    const k=getComputedStyle(x);return sum+Math.max(x.offsetHeight,x.scrollHeight)+(parseFloat(k.marginTop)||0)+(parseFloat(k.marginBottom)||0);
+  },0));
+  const fixed=c.offsetHeight-b.clientHeight;
+  const rows=Math.max(2,Math.ceil((fixed+natural+gap+2)/(row+gap))),v='span '+rows;
+  if(c.style.gridRow!==v)c.style.gridRow=v;
+}
 (function(){let q=0;const go=()=>{cancelAnimationFrame(q);q=requestAnimationFrame(()=>{try{fitWorkouts()}catch(e){}})};
   const v=document.getElementById('view');if(v&&window.MutationObserver)new MutationObserver(()=>{go();setTimeout(go,250)}).observe(v,{childList:true});
   window.addEventListener('resize',go);window.addEventListener('orientationchange',go);
@@ -1964,7 +1969,7 @@ document.addEventListener('click',ev=>{
 },true);
 
 /* ---------- widget dashboard: press-hold to drag, longer hold for options ---------- */
-const WDRAG={hold:null,on:null,raf:0,py:0},WIDGET_DRAG_HOLD=380,WIDGET_OPTIONS_HOLD=850;
+const WDRAG={hold:null,on:null,raf:0,py:0},WIDGET_DRAG_HOLD=360,WIDGET_OPTIONS_HOLD=720;
 function widgetDragCancel(){if(WDRAG.hold){clearTimeout(WDRAG.hold.timer);WDRAG.hold.card.classList.remove('widget-press');WDRAG.hold=null}}
 function widgetOrderSave(){const grid=$('widget-grid');if(!grid)return;const w=widgetPrefs(),ids=[...grid.querySelectorAll('.widget-card:not(.widget-pinned)')].map(x=>x.dataset.widget).filter(x=>x==='workouts'||WIDGET_IDS.includes(x));w.layout=ids;w.order=ids.filter(x=>WIDGET_IDS.includes(x));flush()}
 /* Durante il drag riordiniamo senza FLIP: le coordinate dei widget restano stabili anche ai bordi delle celle. */
@@ -1993,13 +1998,14 @@ function widgetAutoScroll(){
 }
 document.addEventListener('pointerdown',ev=>{
   if(WDRAG.hold||WDRAG.on||ev.isPrimary===false||(ev.pointerType==='mouse'&&ev.button!==0))return;
-  const card=ev.target.closest('.widget-card:not(.widget-pinned)');if(!card||ev.target.closest('button,input,select,textarea,[data-widget-nodrag]'))return;
-  const h={card,x:ev.clientX,y:ev.clientY,id:ev.pointerId,ready:false,moved:false,started:Date.now()};
+  const card=ev.target.closest('.widget-card');if(!card||ev.target.closest('button,input,select,textarea,[data-widget-nodrag]'))return;
+  const h={card,x:ev.clientX,y:ev.clientY,id:ev.pointerId,ready:false,moved:false,pinned:card.classList.contains('widget-pinned'),started:Date.now()};
   h.timer=setTimeout(()=>{if(WDRAG.hold===h){h.ready=true;card.classList.add('widget-press');hap(12)}},WIDGET_DRAG_HOLD);WDRAG.hold=h;
 },{passive:true});
 document.addEventListener('pointermove',ev=>{
   const h=WDRAG.hold;if(h){if(ev.pointerId!==h.id)return;const distance=Math.hypot(ev.clientX-h.x,ev.clientY-h.y);if(!h.ready&&distance>10){widgetDragCancel();return}
-    if(h.ready&&distance>8){
+    if(h.pinned&&distance>10){widgetDragCancel();return}
+    if(!h.pinned&&h.ready&&distance>8){
       const r=h.card.getBoundingClientRect();h.moved=true;clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;
       WDRAG.on={card:h.card,id:h.id,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2)};h.card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');hap(15);
       if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);

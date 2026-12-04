@@ -1735,3 +1735,68 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 @media(max-width:370px){.widget-catalog-row{grid-template-columns:68px minmax(0,1fr) auto;gap:7px}.widget-catalog-preview{width:68px}.widget-catalog-action{min-width:68px;font-size:9.5px}}
 @media(prefers-reduced-motion:reduce){.widget-card.widget-editing{animation:none!important}}
 :root[data-motion=reduced] .widget-card.widget-editing{animation:none!important}
+
+/* ---- Regolazioni widget: movimento, altezza lista e contrasto App Color ---- */
+.widget-card.widget-editing,
+.widget-card.widget-editing:nth-child(even),
+.widget-card.widget-editing:nth-child(3n){animation-duration:1.45s!important}
+
+/* La lista All Workout conserva l'altezza naturale di ogni riga: fitWorkouts calcola
+   il numero di righe della griglia in base al contenuto effettivo. */
+.widget-card[data-widget="workouts"] .widget-body>.wl-hint,
+.widget-card[data-widget="workouts"] .widget-body>.wl,
+.widget-card[data-widget="workouts"] .widget-body>.wl>.row{flex:none}
+.widget-card[data-widget="workouts"] .widget-body>.wl{min-height:max-content}
+.widget-card[data-widget="workouts"] .widget-body{overflow:hidden}
+
+/* In App Color i colori locali del widget vengono portati su tonalità ad alto contrasto.
+   Il gradiente scelto dall'app resta invariato; superfici, testi, icone e indicatori
+   diventano chiari e leggibili anche con palette molto luminose. */
+.widget-card.widget-bg-accent{
+  --surface:rgba(255,255,255,.13);
+  --surface-2:rgba(255,255,255,.19);
+  --ink:#fff;
+  --muted:rgba(255,255,255,.86);
+  --line:rgba(255,255,255,.28);
+  --accent:#fff;
+  --accent-soft:rgba(255,255,255,.2);
+  color:#fff!important;
+}
+.widget-card.widget-bg-accent .widget-title,
+.widget-card.widget-bg-accent .widget-symbol,
+.widget-card.widget-bg-accent .widget-body,
+.widget-card.widget-bg-accent .widget-body p,
+.widget-card.widget-bg-accent .widget-body small,
+.widget-card.widget-bg-accent .widget-body em,
+.widget-card.widget-bg-accent .widget-body strong,
+.widget-card.widget-bg-accent .widget-body .row-main span,
+.widget-card.widget-bg-accent .widget-body .metric-empty,
+.widget-card.widget-bg-accent .widget-body .metric-big,
+.widget-card.widget-bg-accent .widget-body .pr-ex,
+.widget-card.widget-bg-accent .widget-body .wnote,
+.widget-card.widget-bg-accent .widget-body .weight-spark-empty,
+.widget-card.widget-bg-accent .widget-body .goal-txt>span,
+.widget-card.widget-bg-accent .widget-body .streak-count>small,
+.widget-card.widget-bg-accent .widget-body .wd em,
+.widget-card.widget-bg-accent .widget-body .lift-eq,
+.widget-card.widget-bg-accent .widget-body .rg small{color:rgba(255,255,255,.9)!important}
+.widget-card.widget-bg-accent .widget-body .row,
+.widget-card.widget-bg-accent .widget-body .step-mini,
+.widget-card.widget-bg-accent .widget-body .wt-btn,
+.widget-card.widget-bg-accent .widget-body .rest-controls button,
+.widget-card.widget-bg-accent .widget-body .lp-ico{background:rgba(255,255,255,.18);color:#fff}
+.widget-card.widget-bg-accent .widget-body .widget-track,
+.widget-card.widget-bg-accent .widget-body .lp-bar,
+.widget-card.widget-bg-accent .widget-body .day-tick{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.26)}
+.widget-card.widget-bg-accent .widget-body .widget-track i,
+.widget-card.widget-bg-accent .widget-body .lp-bar i{background:#fff}
+.widget-card.widget-bg-accent .widget-body .widget-link,
+.widget-card.widget-bg-accent .widget-body .hy-more,
+.widget-card.widget-bg-accent .widget-body .rest-start,
+.widget-card.widget-bg-accent .widget-body .rest-controls .skip{color:#fff!important}
+.widget-card.widget-bg-accent .widget-body .ring text{fill:#fff}
+.widget-card.widget-bg-accent .widget-body .ring circle{stroke:rgba(255,255,255,.3)}
+.widget-card.widget-bg-accent .widget-body .bowl-in{fill:rgba(255,255,255,.16)}
+.widget-card.widget-bg-accent .widget-body .bowl-rim,
+.widget-card.widget-bg-accent .widget-body .bowl-lip,
+.widget-card.widget-bg-accent .widget-body .bowl-gloss{stroke:rgba(255,255,255,.9)}
