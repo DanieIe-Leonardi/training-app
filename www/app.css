@@ -1675,9 +1675,8 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-card.widget-editing:nth-child(even){animation-delay:-.35s!important}
 .widget-card.widget-editing:nth-child(3n){animation-delay:-.7s!important}
 
-/* Durante il trascinamento nessuna animazione dei vicini altera le coordinate delle celle. */
-.widget-drag-active .widget-card:not(.widget-dragging){transition:none!important;translate:none!important;transform:none!important;animation:none!important}
-.widget-card.widget-dragging{touch-action:none;will-change:translate}
+/* Le schede vicine restano misurabili dal layout e vengono mosse dal motore FLIP. */
+.widget-card.widget-dragging{touch-action:none;will-change:translate,transform}
 
 .widget-pinned-config{position:absolute;z-index:4;top:10px;right:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2);color:#fff}
 .widget-pinned-config svg{width:16px;height:16px}
@@ -1814,3 +1813,9 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
   animation:none!important;
   box-shadow:none!important;
 }
+
+
+/* Drag fluido: i widget vicini reagiscono con una piccola spinta elastica. */
+.widget-drag-active .widget-card:not(.widget-dragging){animation:none!important;will-change:transform;transition-property:box-shadow,border-color!important}
+.widget-card.widget-flip-moving{will-change:transform;backface-visibility:hidden}
+.widget-card.widget-dragging{touch-action:none;will-change:translate,transform;backface-visibility:hidden}

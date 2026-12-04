@@ -1977,13 +1977,41 @@ document.addEventListener('click',ev=>{
 },true);
 
 /* ---------- widget dashboard: press-hold to drag, longer hold for options ---------- */
-const WDRAG={hold:null,on:null,raf:0,py:0},WIDGET_DRAG_HOLD=360,WIDGET_OPTIONS_HOLD=720;
+const WDRAG={hold:null,on:null,raf:0,px:0,py:0},WIDGET_DRAG_HOLD=360,WIDGET_OPTIONS_HOLD=720;
+const WIDGET_FLIP_ANIMS=new WeakMap();
 function widgetDragCancel(){if(WDRAG.hold){clearTimeout(WDRAG.hold.timer);WDRAG.hold.card.classList.remove('widget-press');WDRAG.hold=null}}
 function widgetOrderSave(){const grid=$('widget-grid');if(!grid)return;const w=widgetPrefs(),ids=[...grid.querySelectorAll('.widget-card:not(.widget-pinned)')].map(x=>x.dataset.widget).filter(x=>x==='workouts'||WIDGET_IDS.includes(x));w.layout=ids;w.order=ids.filter(x=>WIDGET_IDS.includes(x));flush()}
-/* Durante il drag riordiniamo senza FLIP: le coordinate dei widget restano stabili anche ai bordi delle celle. */
-function widgetFlip(grid,move,skip){move()}
-function widgetTargetAt(grid,x,y,skip){
-  const bounds=grid.getBoundingClientRect(),items=[...grid.children].filter(c=>c!==skip&&c.classList.contains('widget-card')&&!c.classList.contains('widget-pinned'));
+/* FLIP con un piccolo overshoot elastico: i widget vicini si spostano come particelle respinte, senza rifare il render della pagina. */
+function widgetFlip(grid,move,skip){
+  const cards=[...grid.children].filter(c=>c!==skip&&c.classList.contains('widget-card')&&!c.classList.contains('widget-pinned'));
+  const before=new Map(cards.map(c=>[c,c.getBoundingClientRect()]));
+  move();
+  const bounds=grid.getBoundingClientRect();
+  cards.forEach(card=>{
+    const old=before.get(card);if(!old)return;
+    const x=bounds.left+card.offsetLeft,y=bounds.top+card.offsetTop,dx=old.left-x,dy=old.top-y;
+    const previous=WIDGET_FLIP_ANIMS.get(card);if(previous){try{previous.cancel()}catch(_){}WIDGET_FLIP_ANIMS.delete(card)}
+    if(Math.abs(dx)<.6&&Math.abs(dy)<.6){card.classList.remove('widget-flip-moving');return}
+    card.classList.add('widget-flip-moving');
+    if(typeof card.animate==='function'){
+      const anim=card.animate([
+        {transform:`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`,offset:0},
+        {transform:`translate3d(${(-dx*.075).toFixed(2)}px,${(-dy*.075).toFixed(2)}px,0)`,offset:.78},
+        {transform:`translate3d(${(dx*.018).toFixed(2)}px,${(dy*.018).toFixed(2)}px,0)`,offset:.92},
+        {transform:'translate3d(0,0,0)',offset:1}
+      ],{duration:310,easing:'cubic-bezier(.2,.75,.25,1)',fill:'none'});
+      WIDGET_FLIP_ANIMS.set(card,anim);
+      anim.onfinish=()=>{if(WIDGET_FLIP_ANIMS.get(card)===anim)WIDGET_FLIP_ANIMS.delete(card);card.classList.remove('widget-flip-moving')};
+      anim.oncancel=()=>{if(WIDGET_FLIP_ANIMS.get(card)===anim)WIDGET_FLIP_ANIMS.delete(card);card.classList.remove('widget-flip-moving')};
+    }else{
+      card.style.transition='none';card.style.transform=`translate3d(${dx}px,${dy}px,0)`;card.offsetWidth;
+      requestAnimationFrame(()=>{card.style.transition='transform 310ms cubic-bezier(.2,.75,.25,1)';card.style.transform='translate3d(0,0,0)';
+        setTimeout(()=>{card.style.transition='';card.style.transform='';card.classList.remove('widget-flip-moving')},330)});
+    }
+  });
+}
+function widgetTargetAt(grid,x,y,skip,bounds){
+  bounds=bounds||grid.getBoundingClientRect();const items=[...grid.children].filter(c=>c!==skip&&c.classList.contains('widget-card')&&!c.classList.contains('widget-pinned'));
   let target=null,score=Infinity,center=null;
   for(const item of items){
     const left=bounds.left+item.offsetLeft,top=bounds.top+item.offsetTop,w=item.offsetWidth,h=item.offsetHeight,cx=left+w/2,cy=top+h/2,d=(x-cx)*(x-cx)+(y-cy)*(y-cy);
@@ -1993,15 +2021,26 @@ function widgetTargetAt(grid,x,y,skip){
   const after=y>center.cy||(Math.abs(y-center.cy)<center.h*.22&&x>center.cx);
   return{target,after};
 }
-function widgetFollow(ev){
+function widgetFollow(bounds){
   const d=WDRAG.on;if(!d)return;const card=d.card,grid=$('widget-grid');if(!grid)return;
-  const gr=grid.getBoundingClientRect(),cx=gr.left+card.offsetLeft+card.offsetWidth/2,cy=gr.top+card.offsetTop+card.offsetHeight/2;
-  card.style.translate=(ev.clientX-d.gx-cx)+'px '+(ev.clientY-d.gy-cy)+'px';
+  const gr=bounds||grid.getBoundingClientRect(),cx=gr.left+card.offsetLeft+card.offsetWidth/2,cy=gr.top+card.offsetTop+card.offsetHeight/2;
+  card.style.translate=(WDRAG.px-d.gx-cx)+'px '+(WDRAG.py-d.gy-cy)+'px';
+}
+function widgetDragUpdate(){
+  const d=WDRAG.on;if(!d)return;const grid=$('widget-grid');if(!grid)return;
+  const bounds=grid.getBoundingClientRect(),card=d.card,hit=widgetTargetAt(grid,WDRAG.px,WDRAG.py,card,bounds),target=hit&&hit.target;
+  if(target){
+    if(hit.after){if(target.nextElementSibling!==card)widgetFlip(grid,()=>target.after(card),card)}
+    else if(target!==card.nextElementSibling)widgetFlip(grid,()=>grid.insertBefore(card,target),card);
+  }
+  widgetFollow(bounds);
 }
 function widgetAutoScroll(){
   if(!WDRAG.on){WDRAG.raf=0;return}
-  const h=window.innerHeight,y=WDRAG.py;let v=0;if(y<110)v=-Math.ceil((110-y)/7);else if(y>h-170)v=Math.ceil((y-(h-170))/7);
-  if(v){window.scrollBy(0,v);widgetFollow({clientX:WDRAG.px,clientY:WDRAG.py})}
+  const h=window.innerHeight,y=WDRAG.py;let v=0;
+  if(y<110)v=-Math.min(18,Math.max(1,(110-y)*.17));else if(y>h-170)v=Math.min(18,Math.max(1,(y-(h-170))*.17));
+  if(v)window.scrollBy(0,v);
+  widgetDragUpdate();
   WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
 }
 document.addEventListener('pointerdown',ev=>{
@@ -2016,24 +2055,18 @@ document.addEventListener('pointermove',ev=>{
     if(!h.pinned&&h.ready&&distance>8){
       const r=h.card.getBoundingClientRect();h.moved=true;clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;
       WDRAG.on={card:h.card,id:h.id,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2)};h.card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');hap(15);
-      if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
+      WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
     }
   }
   const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;
+  /* pointermove registra soltanto l'ultima posizione; il lavoro grafico viene accorpato a un solo frame. */
   WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;
-  const card=d.card,grid=$('widget-grid');if(!grid)return;
-  const hit=widgetTargetAt(grid,ev.clientX,ev.clientY,card),target=hit&&hit.target;
-  if(target){
-    if(hit.after){if(target.nextElementSibling!==card)widgetFlip(grid,()=>target.after(card),card)}
-    else if(target!==card.nextElementSibling)widgetFlip(grid,()=>grid.insertBefore(card,target),card);
-  }
-  widgetFollow(ev);
 },{passive:true});
 document.addEventListener('pointerup',ev=>{
   const h=WDRAG.hold;if(h&&ev.pointerId===h.id){clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;if(Date.now()-h.started>=WIDGET_OPTIONS_HOLD&&!h.moved)widgetSizeSheet(h.card.dataset.widget);return}
-  const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;WDRAG.on=null;cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;
+  const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;widgetDragUpdate();WDRAG.on=null;cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;
   const c=d.card;c.classList.remove('widget-dragging');document.body.classList.remove('widget-drag-active');
-  c.style.transition='translate .22s cubic-bezier(.2,.8,.2,1)';c.style.translate='';setTimeout(()=>{c.style.transition=''},260);
+  c.style.transition='translate .28s cubic-bezier(.2,.8,.2,1)';c.style.translate='';setTimeout(()=>{c.style.transition=''},320);
   widgetOrderSave();
 });
 document.addEventListener('pointercancel',()=>{widgetDragCancel();if(WDRAG.on){cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;const c=WDRAG.on.card;c.classList.remove('widget-dragging');c.style.translate='';c.style.transition='';WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
