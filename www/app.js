@@ -268,10 +268,16 @@ function norm(j){
   s.days.forEach(d=>normSS(d.e));
   s.hist=(j.hist||[]).map(h=>({n:h.n,d:h.d||null,v:h.v||{},x:h.x==null||isNaN(h.x)?null:+h.x}));
   if(j.cw==null)backfillCW(s);
-  /* Il totale cumulativo esclude la settimana precedente, che resta nei valori p. */
-  s.lift=+j.lift>=0&&j.lift!=null&&j.lift!==''?+j.lift:(s.hist.length?Math.round(s.days.reduce((a,d)=>a+d.e.reduce((b,e)=>b+e.s.reduce((c,x)=>c+setVol(x.p),0),0),0)*10)/10:0);
-  const prevVolume=s.days.reduce((a,d)=>a+d.e.reduce((b,e)=>b+e.s.reduce((c,x)=>c+setVol(x.p),0),0),0);
-  s.liftLastWeek=Number.isFinite(+j.liftLastWeek)&&j.liftLastWeek!=null?Math.max(0,+j.liftLastWeek):Math.round(prevVolume*10)/10;
+  /* Il ledger cumulativo comprende già i volumi delle settimane chiuse. I valori p
+     sono uno snapshot modificabile dell'ultima settimana: in fase di caricamento
+     applichiamo una sola volta la differenza rispetto allo snapshot salvato. */
+  const prevVolume=Math.round(s.days.reduce((a,d)=>a+d.e.reduce((b,e)=>b+e.s.reduce((c,x)=>c+setVol(x.p),0),0),0)*10)/10;
+  const hasLiftLedger=j.lift!=null&&j.lift!==''&&Number.isFinite(+j.lift)&&+j.lift>=0;
+  const hasLiftSnapshot=j.liftLastWeek!=null&&j.liftLastWeek!==''&&Number.isFinite(+j.liftLastWeek)&&+j.liftLastWeek>=0;
+  const oldLiftSnapshot=hasLiftLedger&&hasLiftSnapshot?+j.liftLastWeek:prevVolume;
+  const liftLedger=hasLiftLedger?+j.lift:prevVolume;
+  s.lift=Math.round(Math.max(0,liftLedger+prevVolume-oldLiftSnapshot)*10)/10;
+  s.liftLastWeek=prevVolume;
   const currentVolume=s.days.reduce((a,d)=>a+d.e.reduce((b,e)=>b+e.s.reduce((c,x)=>c+setVol(x.c),0),0),0);
   const actualLift=Math.max(0,Math.round((s.lift+currentVolume)*10)/10);
   s.liftBadges=LIFT_TIERS.filter(g=>liftGoalReached(g,actualLift)).map(g=>g.id);
@@ -293,6 +299,7 @@ const SV={st:'saved',t:null,warned:0};   /* stato del salvataggio: saved | savin
 const pset=(k,v)=>{if(Pref()){try{Pref().set({key:k,value:v}).catch(()=>{})}catch(e){}}};
 function flush(){clearTimeout(saveT);saveT=null;emap=null;
   if(CTX.mode!='self'){clearTimeout(CTX.t);CTX.t=setTimeout(ctxPush,500);ctxUi('pending');flash();return}
+  reconcilePreviousLift();
   const ok=localWrite();SV.st=ok?'saved':'fail';SV.t=Date.now();
   if(!ok&&!SV.warned){SV.warned=1;toast(tr('Non riesco a salvare sul telefono. Tocca l\'indicatore in alto per capire cosa fare.','I cannot save on the phone. Tap the indicator at the top to see what to do.'));hap('warn')}
   if(ok)SV.warned=0;
@@ -351,14 +358,35 @@ const LIFT_ICON_PATHS={
 };
 function liftObjectIcon(goal,extra=''){return `<svg class="lift-object-icon ${extra}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${LIFT_ICON_PATHS[goal.icon]||LIFT_ICON_PATHS.trophy}</svg>`}
 const liftGoalReached=(goal,kg)=>kg>=goal.at;
-const totalLifted=()=>Math.round(((+S.lift||0)+weekLift())*10)/10;
 const compactNumber=n=>{const a=Math.abs(+n||0),unit=a>=1e6?'M':a>=1e3?'k':'',v=unit?(n/(unit==='M'?1e6:1e3)):n;return (Number(v).toLocaleString(loc(),{maximumFractionDigits:1,minimumFractionDigits:0}))+unit};
-function reconcilePreviousLift(){if(!S)return;const now=Math.round(previousWeekLift()*10)/10,was=Math.max(0,+S.liftLastWeek||0);S.lift=Math.max(0,Math.round(((+S.lift||0)+now-was)*10)/10);S.liftLastWeek=now}
+function reconcilePreviousLift(){
+  if(!S||CTX.mode!=='self')return false;
+  const now=Math.round(previousWeekLift()*10)/10,was=Math.max(0,+S.liftLastWeek||0),base=Math.max(0,+S.lift||0);
+  const delta=Math.round((now-was)*10)/10;
+  if(Math.abs(delta)>.0001)S.lift=Math.round(Math.max(0,base+delta)*10)/10;
+  S.liftLastWeek=now;
+  return Math.abs(delta)>.0001;
+}
+const totalLifted=()=>{reconcilePreviousLift();return Math.round(((+S.lift||0)+weekLift())*10)/10};
 function liftUnlocked(kg=totalLifted()){return LIFT_TIERS.filter(g=>liftGoalReached(g,kg))}
 async function notifyLiftAchievements(goals){const LN=window.__cap&&window.__cap.LocalNotifications;if(!LN||!goals.length)return;try{let p=await LN.checkPermissions();if(p.display!=='granted'){if(p.display==='prompt'||p.display==='prompt-with-rationale')p=await LN.requestPermissions();if(p.display!=='granted')return}try{await LN.createChannel({id:'lift-achievements',name:tr('Obiettivi Total Lifted','Total Lifted achievements'),description:tr('Notifiche quando raggiungi un nuovo obiettivo di sollevamento','Notifications when you reach a new lifting milestone'),importance:5})}catch(e){}const notifications=goals.map(({goal,index})=>({id:9300+index,title:tr('Nuovo obiettivo raggiunto!','New milestone reached!'),body:`${L()=='en'?goal.en:goal.it}${goal.tonnes?' · '+goal.tonnes.toLocaleString(loc())+'T':''}`,channelId:'lift-achievements',schedule:{at:new Date(Date.now()+500+index*250)}}));await LN.schedule({notifications})}catch(e){}}
 function checkLiftAchievements(options={}){if(!S||CTX.mode!=='self')return;const kg=totalLifted(),previous=new Set(Array.isArray(S.liftBadges)?S.liftBadges:[]),reached=liftUnlocked(kg),nextIds=reached.map(g=>g.id),fresh=reached.filter(g=>!previous.has(g.id)),changed=nextIds.length!==previous.size||nextIds.some(id=>!previous.has(id));S.liftBadges=nextIds;if(changed)save();if(options.notify!==false&&fresh.length){fresh.forEach(g=>{const goalIndex=LIFT_TIERS.findIndex(x=>x.id===g.id);toast(tr('Nuovo obiettivo raggiunto: ','New milestone reached: ')+(L()=='en'?g.en:g.it));hap([45,35,65])});notifyLiftAchievements(fresh.map(goal=>({goal,index:LIFT_TIERS.findIndex(x=>x.id===goal.id)})))}return{fresh,changed}}
 function liftBadgeStrip(){const unlocked=liftUnlocked();return unlocked.length?`<div class="lift-earned" aria-label="${tr('Obiettivi raggiunti','Achievements unlocked')}">${unlocked.map(g=>`<span class="lift-earned-badge" title="${esc(L()=='en'?g.en:g.it)}">${liftObjectIcon(g)}</span>`).join('')}</div>`:''}
 function liftAchievementsHtml(){const kg=totalLifted(),unlocked=new Set(liftUnlocked(kg).map(g=>g.id));return `<section class="card lift-achievements"><h4>${tr('Obiettivi Total Lifted','Total Lifted milestones')}</h4><p class="desc">${tr('Ogni traguardo sblocca un oggetto. Le icone illuminate sono già conquistate.','Each milestone unlocks an object. Bright icons have been earned.')}</p><div class="lift-achievement-grid">${LIFT_TIERS.map(g=>{const on=unlocked.has(g.id),name=L()=='en'?g.en:g.it,target=g.tonnes?`${g.tonnes.toLocaleString(loc())}T`:tr('Finale','Final');return `<div class="lift-achievement ${on?'earned':'locked'}"><span>${liftObjectIcon(g)}</span><b>${esc(name)}</b><small>${target}</small></div>`}).join('')}</div></section>`}
+function liftMilestoneRow(goal,state){
+  const name=L()=='en'?goal.en:goal.it,target=goal.tonnes!=null?`${compactNumber(goal.tonnes)} T`:tr('Premio finale','Final reward');
+  const label=state==='earned'?tr('Raggiunta','Reached'):state==='next'?tr('Prossima','Next'):tr('Da raggiungere','To reach');
+  return `<div class="lift-milestone-row ${state}"><span class="lift-milestone-icon">${liftObjectIcon(goal)}</span><span class="lift-milestone-name"><b>${esc(name)}</b><small>${target}</small></span><em>${label}</em></div>`;
+}
+function liftMilestonesSheet(){
+  const kg=totalLifted(),reached=liftUnlocked(kg),reachedIds=new Set(reached.map(g=>g.id)),current=reached.at(-1)||null,next=LIFT_TIERS.find(g=>!reachedIds.has(g.id))||null,future=LIFT_TIERS.filter(g=>!reachedIds.has(g.id)&&g.id!==next?.id);
+  const currentHtml=current?liftMilestoneRow(current,'earned'):`<div class="lift-milestone-empty">${ic('dumb')}<span>${tr('Non hai ancora raggiunto una milestone','No milestone reached yet')}</span></div>`;
+  const nextHtml=next?liftMilestoneRow(next,'next'):`<div class="lift-milestone-empty">${ic('check')}<span>${tr('Hai raggiunto tutti gli obiettivi!','You reached every milestone!')}</span></div>`;
+  const reachedHtml=reached.length?reached.map(g=>liftMilestoneRow(g,'earned')).join(''):`<p class="desc">${tr('Gli obiettivi conquistati appariranno qui.','Unlocked milestones will appear here.')}</p>`;
+  const futureHtml=future.length?future.map(g=>liftMilestoneRow(g,g.id===next?.id?'next':'locked')).join(''):`<p class="desc">${tr('Non restano altri obiettivi da sbloccare.','There are no more milestones to unlock.')}</p>`;
+  const body=`<div class="lift-milestone-popup"><div class="lift-milestone-total"><span>${tr('Peso totale sollevato','Total weight lifted')}</span><b>${compactNumber(kg)} kg</b></div><section><h4>${tr('La tua milestone','Your current milestone')}</h4>${currentHtml}</section><section><h4>${tr('La prossima da raggiungere','Next milestone')}</h4>${nextHtml}</section><section><h4>${tr('Milestone raggiunte','Milestones reached')} <small>${reached.length}/${LIFT_TIERS.length}</small></h4><div class="lift-milestone-list">${reachedHtml}</div></section><section><h4>${tr('Milestone che potrai raggiungere','Milestones ahead')}</h4><div class="lift-milestone-list">${futureHtml}</div></section></div>`;
+  sheet(tr('Obiettivi Total Lifted','Total Lifted milestones'),body,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Chiudi','Close')}</button>`);
+}
 function liftProgressData(kg){const weighted=LIFT_TIERS.filter(g=>g.tonnes!=null),current=weighted.filter(g=>kg>=g.at).at(-1)||null,next=weighted.find(g=>kg<g.at)||null,from=current?current.at:0,to=next?next.at:from,pct=next?Math.max(0,Math.min(100,100*(kg-from)/Math.max(1,to-from))):100,ratioGoal=current||next,ratio=ratioGoal?kg/ratioGoal.at:0,ratioName=ratioGoal?(L()=='en'?ratioGoal.unitEn:ratioGoal.unitIt):'';return{current,next,pct,ratio,ratioName}}
 function closeWeek(){
   const closedVolume=weekLift();
@@ -497,7 +525,8 @@ function widgetCard(id,title,body,size,icon,pinned=false,fixedSize=false,bare=fa
   const head=bare?'':`<div class="widget-head"><b class="widget-title">${title}</b>${tools||`<span class="widget-symbol">${ic(icon||'chart')}</span>`}</div>`;
   const go=id==='workouts'?'workouts':(id==='weight'||id==='pr'?'progress':'');
   const pm=id==='weight'?'weight':id==='pr'?'records':'';
-  return `<article class="widget-card ${pinned?'widget-pinned':''} widget-bg-${widgetBackground(id)} ${editing?'widget-editing':''} ${!preview&&WIDGET_EDIT&&pinned?'widget-pinned-edit':''}" data-widget="${id}" data-size="${size}" ${go?`data-go="${go}"`:''} ${pm?`data-pm="${pm}"`:''} ${pinned?'data-pinned="1"':''}>${head}${pinnedTool}<div class="widget-body">${body}</div></article>`;
+  const liftAction=!preview&&id==='liftedTotal'&&!WIDGET_EDIT?`data-a="liftmilestones" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${tr('Apri le milestone Total Lifted','Open Total Lifted milestones')}"`:'';
+  return `<article class="widget-card ${pinned?'widget-pinned':''} widget-bg-${widgetBackground(id)} ${editing?'widget-editing':''} ${!preview&&WIDGET_EDIT&&pinned?'widget-pinned-edit':''} ${liftAction?'widget-lift-clickable':''}" data-widget="${id}" data-size="${size}" ${go?`data-go="${go}"`:''} ${pm?`data-pm="${pm}"`:''} ${pinned?'data-pinned="1"':''} ${liftAction}>${head}${pinnedTool}<div class="widget-body">${body}</div></article>`;
 }
 function waterToday(){const w=widgetPrefs().water,k=dkey();if(w.day===k)return w.ml;const x=w.log.find(z=>z.d===k);return x?x.ml:0}
 function setWater(delta){const w=widgetPrefs().water,k=dkey(),old=waterToday();w.day=k;w.ml=Math.max(0,Math.min(10000,old+delta));const x=w.log.find(z=>z.d===k);if(x)x.ml=w.ml;else w.log.push({d:k,ml:w.ml});w.log=w.log.slice(-90);flush();if(!waterLive())render()}
@@ -554,7 +583,7 @@ function widgetBody(id){
     case'liftedTotal':{const kg=totalLifted(),txt=compactNumber(Math.round(toU(kg)));
       if(!(kg>0))return `<div class="lift-empty"><span class="lp-ico on">${ic('dumb')}</span><div class="metric-empty">${tr('Registra una serie per iniziare','Log a set to get started')}</div></div>`;
       const p=liftProgressData(kg),ratio=Number(p.ratio.toFixed(1)).toLocaleString(loc()),left=p.current,right=p.next;
-      return `<div class="lift-big ${txt.length>=7?'compact':''}"><b>${txt}</b><small>${uL()}</small></div><div class="lift-ratio">≈ <b>${ratio} ${esc(p.ratioName)}</b></div><div class="lift-progress"><div class="lift-progress-ends"><span>${left?liftObjectIcon(left):''}<small>${left?esc(L()=='en'?left.en:left.it):tr('Inizio','Start')}</small></span><span>${right?liftObjectIcon(right):ic('check')}<small>${right?esc(L()=='en'?right.en:right.it):tr('Completato','Complete')}</small></span></div><div class="lift-progress-track"><i style="width:${p.pct}%"></i></div></div>${liftBadgeStrip()}`}
+      return `<div class="lift-big ${txt.length>=7?'compact':''}"><b>${txt}</b><small>${uL()}</small></div><div class="lift-ratio">≈ <b>${ratio} ${esc(p.ratioName)}</b></div><div class="lift-progress"><div class="lift-progress-ends"><span title="${left?esc(L()=='en'?left.en:left.it):tr('Inizio','Start')}">${left?liftObjectIcon(left):liftObjectIcon(LIFT_TIERS[0])}</span><span title="${right?esc(L()=='en'?right.en:right.it):tr('Tutti gli obiettivi raggiunti','All goals reached')}">${right?liftObjectIcon(right):ic('check')}</span></div><div class="lift-progress-track"><i style="width:${p.pct}%"></i></div></div>`}
     case'bestSet':{const x=bestLoadedSet();return x?`<div class="metric-big">${fmt(toU(x.w))}<small> ${uL()}</small></div><b class="widget-strong">${esc(x.e.n)}</b><p>${x.r||0} ${tr('ripetizioni nella serie migliore','reps in the best set')}</p>`:`<div class="metric-empty">${tr('Registra una serie per iniziare','Log a set to get started')}</div>`}
   }
   return '';
@@ -602,12 +631,12 @@ function workoutsWidgetBody(){
 function widgetCatalogPreview(id,size='2x2'){
   const parts=String(size||'2x2').split('x').map(Number),cols=Math.max(1,Math.min(4,parts[0]||2)),rows=Math.max(1,Math.min(4,parts[1]||2));
   const cell=62,gap=4,naturalW=cols*cell+(cols-1)*gap,naturalH=rows*cell+(rows-1)*gap;
-  const maxPreviewW=window.innerWidth<=370?66:78,scale=Math.min(maxPreviewW/naturalW,62/naturalH);
+  const maxPreviewW=window.innerWidth<=370?86:104,scale=Math.min(maxPreviewW/naturalW,92/naturalH);
   const width=Math.round(naturalW*scale),height=Math.round(naturalH*scale);
   const body=id==='next'?nextWorkoutWidgetBody():id==='workouts'?workoutsWidgetBody():widgetBody(id);
   const title=id==='workouts'?tr('Tutti gli allenamenti','All workouts'):widgetName(id),icon=id==='workouts'?'list':id==='next'?'dumb':WIDGET_META[id].icon;
   const card=widgetCard(id,title,body,size,icon,id==='next',false,id==='next',true);
-  return `<div class="widget-catalog-preview" style="width:${width}px;height:${height}px" aria-hidden="true"><div class="widget-catalog-preview-inner" style="width:${naturalW}px;height:${naturalH}px;transform:scale(${scale});--cell:${cell}px;--gap:${gap}px">${card}</div></div>`;
+  return `<div class="widget-catalog-preview" data-widget-add-id="${id}" style="width:${width}px;height:${height}px" aria-label="${tr('Tieni premuto per aggiungere e trascinare','Press and hold to add and drag')} ${esc(title)}"><div class="widget-catalog-preview-inner" style="width:${naturalW}px;height:${naturalH}px;transform:scale(${scale});--cell:${cell}px;--gap:${gap}px">${card}</div></div>`;
 }
 function widgetCatalog(){
   const w=widgetPrefs(),wcols=Math.max(2,Math.min(4,S.days.length||4)),SECS=[
@@ -630,7 +659,7 @@ function widgetCatalog(){
     const on=ids.reduce((n,id)=>n+homeCount(id),0);
     return `<div class="widget-catalog-sec"><span>${tr(sec.it,sec.en)}</span><em>${on}/${ids.length} ${tr('nella Home','on Home')}</em></div>${ids.map(row).join('')}`;
   }).join('');
-  sheet(tr('Aggiungi widget','Add widgets'),`<p class="desc">${tr('Anteprima, dimensioni e numero di widget già presenti nella Home.','Preview, size and number of widgets already on Home.')}</p><div class="widget-catalog">${html}</div>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Fatto','Done')}</button>`)
+  sheet(tr('Aggiungi widget','Add widgets'),`<p class="desc">${tr('Tieni premuta una miniatura per aggiungere o spostare il widget trascinandolo nella posizione desiderata.','Press and hold a preview to add or move the widget by dragging it to the position you want.')}</p><div class="widget-catalog">${html}</div>`,`<span class="grow"></span><button class="btn-ghost" data-a="closesheet">${tr('Fatto','Done')}</button>`)
 }
 function viewHome(){
   const nm=S.profile&&S.profile.name,si=streakInfo();
@@ -1834,7 +1863,7 @@ document.addEventListener('input',ev=>{const t=ev.target;
   if(t.dataset.rp){document.querySelectorAll('.presets .chip').forEach(c=>c.classList.remove('on'));return}
   if(t.dataset.ac){acInput();return}
   if(t.dataset.cp){if(t.dataset.cp=='hex'){const x=normHex(t.value);if(x)cpApply(x,'in')}else{const h=+$('cp-h').value,l=+$('cp-l').value,sa=Math.max(CP.s,60);CP.h=h;CP.l=l;CP.s=sa;cpApply(hsl2hex(h,sa,l),'sl')}return}
-  if(t.dataset.i==null||!t.closest('#view'))return;const{e,d}=findE(t.dataset.e);if(!e)return;const i=+t.dataset.s;const j=+t.dataset.i,v=num(t.value);e.s[i].c[j]=(j==1||j==4)?fromU(v):v;setBadge(e,i);if(j>=3&&j<=5){const dp=$('dp_'+e.id+'_'+i);if(dp)dp.innerHTML=dropPill(e.s[i]);const sy=$('set_'+e.id+'_'+i);if(sy)sy.classList.toggle('has-drop',hasDrop(e.s[i].p)||hasDrop(e.s[i].c))}refreshDay(d,e);refreshPR(e,{deferNew:true});refreshLiftedWidget();save()});
+  if(t.dataset.i==null||!t.closest('#view'))return;const{e,d}=findE(t.dataset.e);if(!e)return;const i=+t.dataset.s;const j=+t.dataset.i,v=num(t.value);e.s[i].c[j]=(j==1||j==4)?fromU(v):v;setBadge(e,i);if(j>=3&&j<=5){const dp=$('dp_'+e.id+'_'+i);if(dp)dp.innerHTML=dropPill(e.s[i]);const sy=$('set_'+e.id+'_'+i);if(sy)sy.classList.toggle('has-drop',hasDrop(e.s[i].p)||hasDrop(e.s[i].c))}refreshDay(d,e);refreshPR(e,{deferNew:true});reconcilePreviousLift();checkLiftAchievements({notify:false});refreshLiftedWidget();save()});
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset.au){AU[t.dataset.au]=t.type=='checkbox'?t.checked:t.value;return}if(t.dataset.i==null||!t.closest('#view'))return;const{e}=findE(t.dataset.e);if(!e)return;trackSet(e,+t.dataset.s)});
 const hasKbd=()=>!!(window.__cap&&window.__cap.Keyboard);
 document.addEventListener('focusin',ev=>{const t=ev.target;if(t.matches('input:not([type=checkbox]):not([type=radio]):not([enterkeyhint])'))t.setAttribute('enterkeyhint','done');if(t.matches('input,textarea')&&!hasKbd())document.body.classList.add('kb');if(t.matches('.fld input'))setTimeout(()=>{try{t.select()}catch(e){}},0)});
@@ -2032,9 +2061,25 @@ document.addEventListener('click',ev=>{
 },true);
 
 /* ---------- widget dashboard: press-hold to drag, longer hold for options ---------- */
-const WDRAG={hold:null,on:null,raf:0,px:0,py:0},WIDGET_DRAG_HOLD=360,WIDGET_OPTIONS_HOLD=720;
+const WDRAG={hold:null,on:null,catalogHold:null,raf:0,px:0,py:0,suppressClick:false},WIDGET_DRAG_HOLD=360,WIDGET_OPTIONS_HOLD=720;
 const WIDGET_FLIP_ANIMS=new WeakMap();
+function widgetAlreadyOnHome(id){const w=widgetPrefs();return id==='workouts'?(!w.workoutsHidden&&w.layout.includes('workouts')):WIDGET_IDS.includes(id)&&!w.hidden.includes(id)&&w.layout.includes(id)}
+function widgetMarkupForHome(id){if(id==='workouts'){const cols=Math.max(2,Math.min(4,S.days.length||4));return widgetCard('workouts',tr('Tutti gli allenamenti','All workouts'),workoutsWidgetBody(),`${cols}x4`,'list',false,true)}return widgetCard(id,widgetName(id),widgetBody(id),widgetSize(id),WIDGET_META[id].icon)}
+function widgetCatalogCancelHold(){const h=WDRAG.catalogHold;if(!h)return;clearTimeout(h.timer);h.preview.classList.remove('widget-catalog-press');WDRAG.catalogHold=null}
+function widgetCatalogBeginDrag(id,h){
+  if(!h||WDRAG.catalogHold!==h)return;WDRAG.catalogHold=null;h.preview.classList.remove('widget-catalog-press');
+  if(!['workouts',...WIDGET_IDS].includes(id)||id==='next'){hap('warn');return}
+  const grid=$('widget-grid');if(!grid){closeSheet();render();return}
+  const already=widgetAlreadyOnHome(id);let card=already?[...grid.querySelectorAll('.widget-card')].find(x=>x.dataset.widget===id):null;
+  if(!already){const w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=false;if(!w.layout.includes(id))w.layout.push(id)}else{w.hidden=w.hidden.filter(x=>x!==id);if(!w.order.includes(id))w.order.push(id);if(!w.layout.includes(id))w.layout.push(id)}
+    grid.insertAdjacentHTML('beforeend',widgetMarkupForHome(id));card=[...grid.querySelectorAll('.widget-card')].find(x=>x.dataset.widget===id)}
+  closeSheet();if(!card){if(!already)flush();return}
+  const r=card.getBoundingClientRect();WDRAG.on={card,id:h.pointerId,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2)};card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');
+  WDRAG.px=h.x;WDRAG.py=h.y;if(!already)flush();hap(18);if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
+}
+document.addEventListener('pointerdown',ev=>{const preview=ev.target.closest&&ev.target.closest('.widget-catalog-preview[data-widget-add-id]');if(!preview||WDRAG.on||WDRAG.hold||WDRAG.catalogHold||ev.isPrimary===false||(ev.pointerType==='mouse'&&ev.button!==0))return;const id=preview.dataset.widgetAddId;if(id==='next')return;const h={preview,id,x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId};preview.classList.add('widget-catalog-press');h.timer=setTimeout(()=>widgetCatalogBeginDrag(id,h),WIDGET_DRAG_HOLD);WDRAG.catalogHold=h},{passive:true});
 function widgetDragCancel(){if(WDRAG.hold){clearTimeout(WDRAG.hold.timer);WDRAG.hold.card.classList.remove('widget-press');WDRAG.hold=null}}
+document.addEventListener('click',ev=>{if(WDRAG.suppressClick){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 function widgetOrderSave(){const grid=$('widget-grid');if(!grid)return;const w=widgetPrefs(),ids=[...grid.querySelectorAll('.widget-card:not(.widget-pinned)')].map(x=>x.dataset.widget).filter(x=>x==='workouts'||WIDGET_IDS.includes(x));w.layout=ids;w.order=ids.filter(x=>WIDGET_IDS.includes(x));flush()}
 /* FLIP con un piccolo overshoot elastico: i widget vicini si spostano come particelle respinte, senza rifare il render della pagina. */
 function widgetFlip(grid,move,skip){
@@ -2054,13 +2099,13 @@ function widgetFlip(grid,move,skip){
         {transform:`translate3d(${(-dx*.075).toFixed(2)}px,${(-dy*.075).toFixed(2)}px,0)`,offset:.78},
         {transform:`translate3d(${(dx*.018).toFixed(2)}px,${(dy*.018).toFixed(2)}px,0)`,offset:.92},
         {transform:'translate3d(0,0,0)',offset:1}
-      ],{duration:310,easing:'cubic-bezier(.2,.75,.25,1)',fill:'none'});
+      ],{duration:370,easing:'cubic-bezier(.16,1,.3,1)',fill:'none'});
       WIDGET_FLIP_ANIMS.set(card,anim);
       anim.onfinish=()=>{if(WIDGET_FLIP_ANIMS.get(card)===anim)WIDGET_FLIP_ANIMS.delete(card);card.classList.remove('widget-flip-moving')};
       anim.oncancel=()=>{if(WIDGET_FLIP_ANIMS.get(card)===anim)WIDGET_FLIP_ANIMS.delete(card);card.classList.remove('widget-flip-moving')};
     }else{
       card.style.transition='none';card.style.transform=`translate3d(${dx}px,${dy}px,0)`;card.offsetWidth;
-      requestAnimationFrame(()=>{card.style.transition='transform 310ms cubic-bezier(.2,.75,.25,1)';card.style.transform='translate3d(0,0,0)';
+      requestAnimationFrame(()=>{card.style.transition='transform 370ms cubic-bezier(.16,1,.3,1)';card.style.transform='translate3d(0,0,0)';
         setTimeout(()=>{card.style.transition='';card.style.transform='';card.classList.remove('widget-flip-moving')},330)});
     }
   });
@@ -2105,6 +2150,7 @@ document.addEventListener('pointerdown',ev=>{
   h.timer=setTimeout(()=>{if(WDRAG.hold===h){h.ready=true;card.classList.add('widget-press');hap(12)}},WIDGET_DRAG_HOLD);WDRAG.hold=h;
 },{passive:true});
 document.addEventListener('pointermove',ev=>{
+  const ch=WDRAG.catalogHold;if(ch){if(ev.pointerId!==ch.pointerId)return;if(Math.hypot(ev.clientX-ch.x,ev.clientY-ch.y)>10)widgetCatalogCancelHold();return}
   const h=WDRAG.hold;if(h){if(ev.pointerId!==h.id)return;const distance=Math.hypot(ev.clientX-h.x,ev.clientY-h.y);if(!h.ready&&distance>10){widgetDragCancel();return}
     if(h.pinned&&distance>10){widgetDragCancel();return}
     if(!h.pinned&&h.ready&&distance>8){
@@ -2118,13 +2164,15 @@ document.addEventListener('pointermove',ev=>{
   WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;
 },{passive:true});
 document.addEventListener('pointerup',ev=>{
+  const ch=WDRAG.catalogHold;if(ch&&ev.pointerId===ch.pointerId){widgetCatalogCancelHold();return}
   const h=WDRAG.hold;if(h&&ev.pointerId===h.id){clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;if(Date.now()-h.started>=WIDGET_OPTIONS_HOLD&&!h.moved)widgetSizeSheet(h.card.dataset.widget);return}
   const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;widgetDragUpdate();WDRAG.on=null;cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;
   const c=d.card;c.classList.remove('widget-dragging');document.body.classList.remove('widget-drag-active');
+  WDRAG.suppressClick=true;setTimeout(()=>{WDRAG.suppressClick=false},0);
   c.style.transition='translate .28s cubic-bezier(.2,.8,.2,1)';c.style.translate='';setTimeout(()=>{c.style.transition=''},320);
   widgetOrderSave();
 });
-document.addEventListener('pointercancel',()=>{widgetDragCancel();if(WDRAG.on){cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;const c=WDRAG.on.card;c.classList.remove('widget-dragging');c.style.translate='';c.style.transition='';WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
+document.addEventListener('pointercancel',()=>{widgetCatalogCancelHold();widgetDragCancel();if(WDRAG.on){cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;const c=WDRAG.on.card;c.classList.remove('widget-dragging');c.style.translate='';c.style.transition='';WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.widget-card')&&(WDRAG.hold||WDRAG.on))ev.preventDefault()});
 document.addEventListener('touchmove',ev=>{if((WDRAG.on||(WDRAG.hold&&WDRAG.hold.ready))&&ev.cancelable)ev.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',ev=>{if(WDRAG.hold||WDRAG.on)ev.preventDefault()});
@@ -2216,6 +2264,7 @@ document.addEventListener('click',ev=>{
 
    case 'widgetedit':toggleWidgetEdit();break;
    case 'widgetcatalog':widgetCatalog();break;
+   case 'liftmilestones':liftMilestonesSheet();break;
    case 'widgetadd':{const id=t.dataset.id,w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=false;if(!w.layout.includes('workouts'))w.layout.unshift('workouts')}else if(WIDGET_IDS.includes(id)){w.hidden=w.hidden.filter(x=>x!==id);if(!w.order.includes(id))w.order.push(id);if(!w.layout.includes(id))w.layout.push(id)}else break;closeSheet();render();flush();break}
    case 'widgetremove':{const id=t.dataset.id,w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=true;w.layout=w.layout.filter(x=>x!=='workouts')}else if(WIDGET_IDS.includes(id)){w.hidden=[...new Set([...w.hidden,id])];w.order=w.order.filter(x=>x!==id);w.layout=w.layout.filter(x=>x!==id)}else break;closeSheet();stopWidgetEdit(false);flush();render();break}
    case 'widgetsize':widgetSizeSheet(t.dataset.id);break;
