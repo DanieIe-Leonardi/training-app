@@ -2076,23 +2076,39 @@ const WDRAG={hold:null,on:null,catalogHold:null,raf:0,px:0,py:0,suppressClick:fa
 const WIDGET_FLIP_ANIMS=new WeakMap();
 function widgetAlreadyOnHome(id){const w=widgetPrefs();return id==='workouts'?(!w.workoutsHidden&&w.layout.includes('workouts')):WIDGET_IDS.includes(id)&&!w.hidden.includes(id)&&w.layout.includes(id)}
 function widgetMarkupForHome(id){if(id==='workouts'){const cols=Math.max(2,Math.min(4,S.days.length||4));return widgetCard('workouts',tr('Tutti gli allenamenti','All workouts'),workoutsWidgetBody(),`${cols}x4`,'list',false,true)}return widgetCard(id,widgetName(id),widgetBody(id),widgetSize(id),WIDGET_META[id].icon)}
+/* Aggiunge un widget direttamente alla griglia esistente: nessuna route()/ricostruzione della Home. */
+function widgetAddToHome(id,persist=true){
+  if(id==='next'||!(id==='workouts'||WIDGET_IDS.includes(id)))return null;
+  const w=widgetPrefs();
+  if(id==='workouts'){w.workoutsHidden=false;if(!w.layout.includes(id))w.layout.unshift(id)}
+  else{w.hidden=w.hidden.filter(x=>x!==id);if(!w.order.includes(id))w.order.push(id);if(!w.layout.includes(id))w.layout.push(id)}
+  const grid=$('widget-grid');
+  if(!grid)return null;
+  let card=grid.querySelector(`.widget-card[data-widget="${id}"]`);
+  if(!card){
+    widgetFlip(grid,()=>grid.insertAdjacentHTML('beforeend',widgetMarkupForHome(id)),null);
+    card=grid.querySelector(`.widget-card[data-widget="${id}"]`);
+    if(card&&typeof card.animate==='function')card.animate([{opacity:0,transform:'scale(.965)'},{opacity:1,transform:'scale(1)'}],{duration:230,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(id==='workouts')requestAnimationFrame(()=>fitWorkouts());
+  }
+  if(persist)flush();
+  return card;
+}
 function widgetCatalogCancelHold(){const h=WDRAG.catalogHold;if(!h)return;clearTimeout(h.timer);h.preview.classList.remove('widget-catalog-press');WDRAG.catalogHold=null}
 function widgetCatalogBeginDrag(id,h){
   if(!h||WDRAG.catalogHold!==h)return;WDRAG.catalogHold=null;h.preview.classList.remove('widget-catalog-press');
   if(!['workouts',...WIDGET_IDS].includes(id)||id==='next'){hap('warn');return}
-  const grid=$('widget-grid');if(!grid){closeSheet();render();return}
-  const already=widgetAlreadyOnHome(id);let card=already?[...grid.querySelectorAll('.widget-card')].find(x=>x.dataset.widget===id):null;
-  if(!already){const w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=false;if(!w.layout.includes(id))w.layout.push(id)}else{w.hidden=w.hidden.filter(x=>x!==id);if(!w.order.includes(id))w.order.push(id);if(!w.layout.includes(id))w.layout.push(id)}
-    grid.insertAdjacentHTML('beforeend',widgetMarkupForHome(id));card=[...grid.querySelectorAll('.widget-card')].find(x=>x.dataset.widget===id)}
+  const grid=$('widget-grid');if(!grid){closeSheet();return}
+  const already=widgetAlreadyOnHome(id);let card=already?[...grid.querySelectorAll('.widget-card')].find(x=>x.dataset.widget===id):widgetAddToHome(id,false);
   closeSheet();if(!card){if(!already)flush();return}
-  const r=card.getBoundingClientRect();WDRAG.on={card,id:h.pointerId,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2)};card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');
+  const r=card.getBoundingClientRect();WDRAG.on={card,id:h.pointerId,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2),w:r.width,h:r.height,lastTarget:null};card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');
   WDRAG.px=h.x;WDRAG.py=h.y;if(!already)flush();hap(18);if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
 }
 document.addEventListener('pointerdown',ev=>{const preview=ev.target.closest&&ev.target.closest('.widget-catalog-preview[data-widget-add-id]');if(!preview||WDRAG.on||WDRAG.hold||WDRAG.catalogHold||ev.isPrimary===false||(ev.pointerType==='mouse'&&ev.button!==0))return;const id=preview.dataset.widgetAddId;if(id==='next')return;const h={preview,id,x:ev.clientX,y:ev.clientY,pointerId:ev.pointerId};preview.classList.add('widget-catalog-press');h.timer=setTimeout(()=>widgetCatalogBeginDrag(id,h),WIDGET_DRAG_HOLD);WDRAG.catalogHold=h},{passive:true});
 function widgetDragCancel(){if(WDRAG.hold){clearTimeout(WDRAG.hold.timer);WDRAG.hold.card.classList.remove('widget-press');WDRAG.hold=null}}
 document.addEventListener('click',ev=>{if(WDRAG.suppressClick){ev.preventDefault();ev.stopImmediatePropagation()}},true);
 function widgetOrderSave(){const grid=$('widget-grid');if(!grid)return;const w=widgetPrefs(),ids=[...grid.querySelectorAll('.widget-card:not(.widget-pinned)')].map(x=>x.dataset.widget).filter(x=>x==='workouts'||WIDGET_IDS.includes(x));w.layout=ids;w.order=ids.filter(x=>WIDGET_IDS.includes(x));flush()}
-/* FLIP con un piccolo overshoot elastico: i widget vicini si spostano come particelle respinte, senza rifare il render della pagina. */
+/* FLIP: la griglia cambia ordine nel DOM e gli altri widget raggiungono la nuova cella senza ricreare la pagina. */
 function widgetFlip(grid,move,skip){
   const cards=[...grid.children].filter(c=>c!==skip&&c.classList.contains('widget-card')&&!c.classList.contains('widget-pinned'));
   const before=new Map(cards.map(c=>[c,c.getBoundingClientRect()]));
@@ -2106,31 +2122,40 @@ function widgetFlip(grid,move,skip){
     card.classList.add('widget-flip-moving');
     if(typeof card.animate==='function'){
       const anim=card.animate([
-        {transform:`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`,offset:0},
-        {transform:`translate3d(${(-dx*.075).toFixed(2)}px,${(-dy*.075).toFixed(2)}px,0)`,offset:.78},
-        {transform:`translate3d(${(dx*.018).toFixed(2)}px,${(dy*.018).toFixed(2)}px,0)`,offset:.92},
-        {transform:'translate3d(0,0,0)',offset:1}
-      ],{duration:370,easing:'cubic-bezier(.16,1,.3,1)',fill:'none'});
+        {transform:`translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`},
+        {transform:`translate3d(${(-dx*.035).toFixed(2)}px,${(-dy*.035).toFixed(2)}px,0)`},
+        {transform:'translate3d(0,0,0)'}
+      ],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)',fill:'none'});
       WIDGET_FLIP_ANIMS.set(card,anim);
       anim.onfinish=()=>{if(WIDGET_FLIP_ANIMS.get(card)===anim)WIDGET_FLIP_ANIMS.delete(card);card.classList.remove('widget-flip-moving')};
       anim.oncancel=()=>{if(WIDGET_FLIP_ANIMS.get(card)===anim)WIDGET_FLIP_ANIMS.delete(card);card.classList.remove('widget-flip-moving')};
     }else{
       card.style.transition='none';card.style.transform=`translate3d(${dx}px,${dy}px,0)`;card.offsetWidth;
-      requestAnimationFrame(()=>{card.style.transition='transform 370ms cubic-bezier(.16,1,.3,1)';card.style.transform='translate3d(0,0,0)';
-        setTimeout(()=>{card.style.transition='';card.style.transform='';card.classList.remove('widget-flip-moving')},330)});
+      requestAnimationFrame(()=>{card.style.transition='transform 300ms cubic-bezier(.2,.8,.2,1)';card.style.transform='translate3d(0,0,0)';
+        setTimeout(()=>{card.style.transition='';card.style.transform='';card.classList.remove('widget-flip-moving')},310)});
     }
   });
 }
-function widgetTargetAt(grid,x,y,skip,bounds){
-  bounds=bounds||grid.getBoundingClientRect();const items=[...grid.children].filter(c=>c!==skip&&c.classList.contains('widget-card')&&!c.classList.contains('widget-pinned'));
-  let target=null,score=Infinity,center=null;
-  for(const item of items){
-    const left=bounds.left+item.offsetLeft,top=bounds.top+item.offsetTop,w=item.offsetWidth,h=item.offsetHeight,cx=left+w/2,cy=top+h/2,d=(x-cx)*(x-cx)+(y-cy)*(y-cy);
-    if(d<score){score=d;target=item;center={cx,cy,h}}
+function widgetSwapNodes(a,b){
+  if(!a||!b||a===b||a.parentNode!==b.parentNode)return;
+  const p=a.parentNode,marker=document.createComment('widget-swap');
+  p.replaceChild(marker,a);p.replaceChild(a,b);p.replaceChild(b,marker);
+}
+/* L'area bersaglio e' l'intero widget, non una sottile fascia al centro: basta sovrapporsi in modo chiaro per scambiarli. */
+function widgetDropTargetAt(grid,d,bounds){
+  bounds=bounds||grid.getBoundingClientRect();
+  const cx=WDRAG.px-d.gx,cy=WDRAG.py-d.gy,w=d.w||d.card.offsetWidth,h=d.h||d.card.offsetHeight;
+  const l=cx-w/2,t=cy-h/2,r=l+w,b=t+h,dragArea=Math.max(1,w*h);
+  let best=null,bestScore=0;
+  for(const item of grid.children){
+    if(item===d.card||!item.classList.contains('widget-card')||item.classList.contains('widget-pinned'))continue;
+    const il=bounds.left+item.offsetLeft,it=bounds.top+item.offsetTop,ir=il+item.offsetWidth,ib=it+item.offsetHeight;
+    const iw=Math.max(0,Math.min(r,ir)-Math.max(l,il)),ih=Math.max(0,Math.min(b,ib)-Math.max(t,it)),area=iw*ih;
+    const targetArea=Math.max(1,item.offsetWidth*item.offsetHeight),ratio=area/Math.min(dragArea,targetArea);
+    // La sovrapposizione del 20% evita i falsi agganci sui bordi, ma rende tutta la card un bersaglio facile.
+    if(ratio>=.20&&ratio>bestScore){best=item;bestScore=ratio}
   }
-  if(!target)return null;
-  const after=y>center.cy||(Math.abs(y-center.cy)<center.h*.22&&x>center.cx);
-  return{target,after};
+  return best?{target:best,ratio:bestScore}:null;
 }
 function widgetFollow(bounds){
   const d=WDRAG.on;if(!d)return;const card=d.card,grid=$('widget-grid');if(!grid)return;
@@ -2139,12 +2164,14 @@ function widgetFollow(bounds){
 }
 function widgetDragUpdate(){
   const d=WDRAG.on;if(!d)return;const grid=$('widget-grid');if(!grid)return;
-  const bounds=grid.getBoundingClientRect(),card=d.card,hit=widgetTargetAt(grid,WDRAG.px,WDRAG.py,card,bounds),target=hit&&hit.target;
-  if(target){
-    if(hit.after){if(target.nextElementSibling!==card)widgetFlip(grid,()=>target.after(card),card)}
-    else if(target!==card.nextElementSibling)widgetFlip(grid,()=>grid.insertBefore(card,target),card);
-  }
-  widgetFollow(bounds);
+  const bounds=grid.getBoundingClientRect(),card=d.card,hit=widgetDropTargetAt(grid,d,bounds),target=hit&&hit.target;
+  if(d.lastTarget&&!target)d.lastTarget=null;
+  if(target&&target!==d.lastTarget){
+    d.lastTarget=target;target.classList.add('widget-drop-target');
+    widgetFlip(grid,()=>widgetSwapNodes(card,target),card);
+    widgetFollow(bounds);
+    const active=target;setTimeout(()=>active.classList.remove('widget-drop-target'),340);
+  }else widgetFollow(bounds);
 }
 function widgetAutoScroll(){
   if(!WDRAG.on){WDRAG.raf=0;return}
@@ -2166,7 +2193,7 @@ document.addEventListener('pointermove',ev=>{
     if(h.pinned&&distance>10){widgetDragCancel();return}
     if(!h.pinned&&h.ready&&distance>8){
       const r=h.card.getBoundingClientRect();h.moved=true;clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;
-      WDRAG.on={card:h.card,id:h.id,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2)};h.card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');hap(15);
+      WDRAG.on={card:h.card,id:h.id,gx:h.x-(r.left+r.width/2),gy:h.y-(r.top+r.height/2),w:r.width,h:r.height,lastTarget:null};h.card.classList.add('widget-dragging');document.body.classList.add('widget-drag-active');hap(15);
       WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;if(!WDRAG.raf)WDRAG.raf=requestAnimationFrame(widgetAutoScroll);
     }
   }
@@ -2178,12 +2205,13 @@ document.addEventListener('pointerup',ev=>{
   const ch=WDRAG.catalogHold;if(ch&&ev.pointerId===ch.pointerId){widgetCatalogCancelHold();return}
   const h=WDRAG.hold;if(h&&ev.pointerId===h.id){clearTimeout(h.timer);h.card.classList.remove('widget-press');WDRAG.hold=null;if(Date.now()-h.started>=WIDGET_OPTIONS_HOLD&&!h.moved)widgetSizeSheet(h.card.dataset.widget);return}
   const d=WDRAG.on;if(!d||d.id!==ev.pointerId)return;WDRAG.px=ev.clientX;WDRAG.py=ev.clientY;widgetDragUpdate();WDRAG.on=null;cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;
+  if(d.lastTarget)d.lastTarget.classList.remove('widget-drop-target');
   const c=d.card;c.classList.remove('widget-dragging');document.body.classList.remove('widget-drag-active');
   WDRAG.suppressClick=true;setTimeout(()=>{WDRAG.suppressClick=false},0);
   c.style.transition='translate .28s cubic-bezier(.2,.8,.2,1)';c.style.translate='';setTimeout(()=>{c.style.transition=''},320);
   widgetOrderSave();
 });
-document.addEventListener('pointercancel',()=>{widgetCatalogCancelHold();widgetDragCancel();if(WDRAG.on){cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;const c=WDRAG.on.card;c.classList.remove('widget-dragging');c.style.translate='';c.style.transition='';WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
+document.addEventListener('pointercancel',()=>{widgetCatalogCancelHold();widgetDragCancel();if(WDRAG.on){cancelAnimationFrame(WDRAG.raf);WDRAG.raf=0;if(WDRAG.on.lastTarget)WDRAG.on.lastTarget.classList.remove('widget-drop-target');const c=WDRAG.on.card;c.classList.remove('widget-dragging');c.style.translate='';c.style.transition='';WDRAG.on=null;document.body.classList.remove('widget-drag-active')}});
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.widget-card')&&(WDRAG.hold||WDRAG.on))ev.preventDefault()});
 document.addEventListener('touchmove',ev=>{if((WDRAG.on||(WDRAG.hold&&WDRAG.hold.ready))&&ev.cancelable)ev.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',ev=>{if(WDRAG.hold||WDRAG.on)ev.preventDefault()});
@@ -2276,7 +2304,7 @@ document.addEventListener('click',ev=>{
    case 'widgetedit':toggleWidgetEdit();break;
    case 'widgetcatalog':widgetCatalog();break;
    case 'liftmilestones':liftMilestonesSheet();break;
-   case 'widgetadd':{const id=t.dataset.id,w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=false;if(!w.layout.includes('workouts'))w.layout.unshift('workouts')}else if(WIDGET_IDS.includes(id)){w.hidden=w.hidden.filter(x=>x!==id);if(!w.order.includes(id))w.order.push(id);if(!w.layout.includes(id))w.layout.push(id)}else break;closeSheet();render();flush();break}
+   case 'widgetadd':{const id=t.dataset.id;if(!widgetAddToHome(id,false))break;closeSheet();flush();break}
    case 'widgetremove':{const id=t.dataset.id,w=widgetPrefs();if(id==='workouts'){w.workoutsHidden=true;w.layout=w.layout.filter(x=>x!=='workouts')}else if(WIDGET_IDS.includes(id)){w.hidden=[...new Set([...w.hidden,id])];w.order=w.order.filter(x=>x!==id);w.layout=w.layout.filter(x=>x!==id)}else break;closeSheet();stopWidgetEdit(false);flush();render();break}
    case 'widgetsize':widgetSizeSheet(t.dataset.id);break;
    case 'widgetsetsize':{const id=t.dataset.id,size=t.dataset.size;if(WIDGET_IDS.includes(id)&&widgetSizesOf(id).includes(size)){widgetPrefs().sizes[id]=size;closeSheet();flush();render()}break}

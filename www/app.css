@@ -2097,3 +2097,13 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .wk.workout-created-pulse{animation:workoutCreatedPulse 1.6s cubic-bezier(.22,.61,.36,1) 1 both}
 @media(prefers-reduced-motion:reduce){.wk.workout-created-pulse{animation:none!important}}
 :root[data-motion=reduced] .wk.workout-created-pulse{animation:none!important}
+
+/* Feedback immediato: l'intero riquadro del widget e' una zona valida di scambio. */
+.widget-card.widget-drop-target:not(.widget-dragging){
+  outline:2px solid color-mix(in srgb,var(--accent) 78%,transparent);
+  outline-offset:-3px;
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 15%,transparent),var(--shadow);
+  scale:.985;
+  transition:scale .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,outline-color .18s ease;
+}
+.widget-card.widget-drop-target:not(.widget-dragging) .widget-head{opacity:.9}
