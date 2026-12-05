@@ -2051,3 +2051,49 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-card.widget-flip-moving{will-change:transform;backface-visibility:hidden}
 @media(max-width:370px){.widget-catalog-row{grid-template-columns:88px minmax(0,1fr) auto;gap:7px;min-height:100px}.widget-catalog-preview{max-width:86px}.widget-catalog-action{min-width:68px;font-size:9.5px}}
 @media(prefers-reduced-motion:reduce){.widget-catalog-preview,.widget-catalog-preview.widget-catalog-press,.widget-card.widget-dragging{transition:none!important;animation:none!important}}
+
+
+/* ---- Add Widget: miniature dimensionate esattamente come la Home ---- */
+.widget-catalog-preview-inner>.widget-card{
+  --cell:inherit;
+  --fs-l:max(0px,calc(var(--cell)*.125));
+  --fs-s:max(0px,calc(var(--cell)*.13));
+}
+/* Hydration: valore e controlli proporzionati, nessun taglio della riga del volume. */
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .hy-wrap{gap:calc(var(--cell)*.06);width:100%;min-width:0}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .bowl{width:calc(var(--cell)*.94);flex:none}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .hy-side{flex:1;min-width:0;max-width:100%;gap:calc(var(--cell)*.065)}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .hy-side .water-line>b{font-size:calc(var(--cell)*.29)!important;letter-spacing:-.06em;max-width:100%}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .water-line>span{font-size:calc(var(--cell)*.105);line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .hy-btns{gap:calc(var(--cell)*.045)}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .step-mini{width:calc(var(--cell)*.25);height:calc(var(--cell)*.25);min-width:calc(var(--cell)*.25);min-height:calc(var(--cell)*.25);font-size:calc(var(--cell)*.17)}
+.widget-catalog-preview-inner .widget-card[data-widget="hydration"] .hy-more{font-size:calc(var(--cell)*.105);line-height:1.1}
+/* Body Weight: numero meno dominante, sparkline e nota restano sempre nel riquadro. */
+.widget-catalog-preview-inner .widget-card[data-widget="weight"] .metric-big{font-size:calc(var(--cell)*.32)!important;line-height:1;max-width:100%;overflow:hidden;text-overflow:clip}
+.widget-catalog-preview-inner .widget-card[data-widget="weight"] .weight-spark{height:calc(var(--cell)*.38);margin:calc(var(--cell)*.045) 0 0}
+.widget-catalog-preview-inner .widget-card[data-widget="weight"] .wnote{font-size:calc(var(--cell)*.105);line-height:1.12;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+
+/* ---- Workouts: tile quadrato riempito in proporzione al completamento ---- */
+.wk-cmp{display:grid;grid-template-columns:44px minmax(0,1fr) 22px;grid-template-areas:"tile meta chev";align-items:center;gap:10px;margin:6px 0 8px;padding:0;border:0;border-radius:0;background:transparent}
+.wk-cmp-tile{grid-area:tile;position:relative;display:grid;place-items:center;width:44px;height:44px;min-width:44px;border:1px solid color-mix(in srgb,var(--accent) 26%,var(--line));border-radius:11px;background:linear-gradient(to top,color-mix(in srgb,var(--accent) 27%,var(--surface-2)) 0 var(--wk-pct,0%),var(--surface-2) var(--wk-pct,0%) 100%);overflow:hidden;transition:background .35s var(--ease),border-color .35s var(--ease)}
+.wk-cmp-tile>b{position:relative;z-index:1;font-size:13px;line-height:1;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--ink)}
+.wk-cmp-tile>b small{font-size:8px;margin-left:1px;color:var(--muted);font-weight:800}
+.wk-cmp-meta{grid-area:meta;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;min-width:0}
+.wk-cmp-total{font-size:11px;line-height:1.15;font-weight:750;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-cmp-detail{display:block;font-size:10px;line-height:1.1;font-weight:650;letter-spacing:0;text-transform:none;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk-cmp.full .wk-cmp-tile{border-color:color-mix(in srgb,var(--accent) 70%,var(--line));background:linear-gradient(to top,color-mix(in srgb,var(--accent) 42%,var(--surface-2)) 0 100%,var(--surface-2) 100%)}
+.wk-cmp.full .wk-cmp-tile>b{color:var(--accent)}
+.wk-chev{grid-area:chev;width:22px;height:22px;color:var(--muted);display:grid;place-items:center}
+.wk-chev svg{width:17px;height:17px;transition:transform .25s var(--spring)}
+.wk.open .wk-chev svg{transform:rotate(90deg)}
+.wk-tg .wk-cmp{margin:6px 0 9px}
+@media(max-width:370px){.wk-cmp{grid-template-columns:40px minmax(0,1fr) 20px;gap:8px}.wk-cmp-tile{width:40px;height:40px;min-width:40px}.wk-cmp-tile>b{font-size:12px}.wk-cmp-total{font-size:10px}.wk-cmp-detail{font-size:9px}}
+
+/* ---- Nuovo workout: esattamente due pulsazioni morbide, separate da 0,5 s ---- */
+@keyframes workoutCreatedPulse{
+  0%,30%,64%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent);border-color:var(--line)}
+  15%,79%{transform:scale(1.012);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent);border-color:color-mix(in srgb,var(--accent) 75%,var(--line))}
+}
+.wk.workout-created-pulse{animation:workoutCreatedPulse 1.6s cubic-bezier(.22,.61,.36,1) 1 both}
+@media(prefers-reduced-motion:reduce){.wk.workout-created-pulse{animation:none!important}}
+:root[data-motion=reduced] .wk.workout-created-pulse{animation:none!important}

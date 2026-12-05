@@ -630,8 +630,19 @@ function workoutsWidgetBody(){
 }
 function widgetCatalogPreview(id,size='2x2'){
   const parts=String(size||'2x2').split('x').map(Number),cols=Math.max(1,Math.min(4,parts[0]||2)),rows=Math.max(1,Math.min(4,parts[1]||2));
-  const cell=62,gap=4,naturalW=cols*cell+(cols-1)*gap,naturalH=rows*cell+(rows-1)*gap;
-  const maxPreviewW=window.innerWidth<=370?86:104,scale=Math.min(maxPreviewW/naturalW,92/naturalH);
+  // Renderizza la card con le stesse misure CSS della Home e scala l'intero widget:
+  // in questo modo font, spaziature e grafica mantengono le proporzioni reali.
+  const homeGrid=document.querySelector('.widget-grid'),gridCss=homeGrid&&window.getComputedStyle?window.getComputedStyle(homeGrid):null;
+  const screenCell=Math.max(48,(Math.min(window.innerWidth-32,560)-30)/4);
+  const gridRect=homeGrid&&homeGrid.getBoundingClientRect?homeGrid.getBoundingClientRect():null;
+  const gapValue=gridCss?Number.parseFloat(gridCss.columnGap||gridCss.getPropertyValue('--gap')):NaN;
+  const gap=Number.isFinite(gapValue)&&gapValue>=0?gapValue:10;
+  const cellValue=gridCss?Number.parseFloat(gridCss.getPropertyValue('--cell')):NaN;
+  const measuredCell=gridRect&&gridRect.width>0?(gridRect.width-3*gap)/4:NaN;
+  const cell=Number.isFinite(measuredCell)&&measuredCell>0?measuredCell:Number.isFinite(cellValue)&&cellValue>0?cellValue:screenCell;
+  const naturalW=cols*cell+(cols-1)*gap,naturalH=rows*cell+(rows-1)*gap;
+  const maxPreviewW=window.innerWidth<=370?88:104,maxPreviewH=window.innerWidth<=370?100:104;
+  const scale=Math.min(maxPreviewW/naturalW,maxPreviewH/naturalH);
   const width=Math.round(naturalW*scale),height=Math.round(naturalH*scale);
   const body=id==='next'?nextWorkoutWidgetBody():id==='workouts'?workoutsWidgetBody():widgetBody(id);
   const title=id==='workouts'?tr('Tutti gli allenamenti','All workouts'):widgetName(id),icon=id==='workouts'?'list':id==='next'?'dumb':WIDGET_META[id].icon;
@@ -694,7 +705,7 @@ function viewWorkouts(){
   h+=`<div class="wk-grid">`+sortedDays().map(d=>{const t=nSets(d),f=nDone(d);
     const pc=t?Math.round(100*f/t):0,op=WKO.has(String(d.id));
     return `<div class="wk${op?' open':''}${NEW_WORKOUT_ID===d.id?' workout-created-pulse':''}" data-d="${d.id}" style="--c:${dayCol(d)}"><h4>${esc(d.n)}</h4><div class="tools"><button class="ico" data-a="dupday" data-d="${d.id}" aria-label="${tr('Copia allenamento','Copy workout')}">${ic('copy')}</button><button class="ico" data-a="editday" data-d="${d.id}" aria-label="${tr('Modifica','Edit')}">${ic('edit')}</button><button class="ico del" data-a="delday" data-d="${d.id}" aria-label="${tr('Elimina','Delete')}">${ic('trash')}</button></div>
-    <button class="wk-tg" data-a="wktog" data-d="${d.id}" aria-expanded="${op}" aria-label="${tr('Mostra o nascondi gli esercizi','Show or hide exercises')}"><span class="wk-cmp${t&&f>=t?' full':''}"><span class="wk-cmp-meta"><b class="wk-cmp-pct">${pc}<small>%</small></b><small class="wk-cmp-detail">${f}/${t} ${tr('serie','sets')} · ${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}</small></span><span class="wk-cmp-bar"><i style="width:${t?100*f/t:0}%"></i></span><span class="wk-chev">${ic('chev')}</span></span></button>
+    <button class="wk-tg" data-a="wktog" data-d="${d.id}" aria-expanded="${op}" aria-label="${tr('Completamento','Completion')}: ${pc}%. ${tr('Mostra o nascondi gli esercizi','Show or hide exercises')}"><span class="wk-cmp${t&&f>=t?' full':''}"><span class="wk-cmp-tile" style="--wk-pct:${pc}%"><b>${pc}<small>%</small></b></span><span class="wk-cmp-meta"><b class="wk-cmp-total">${f}/${t} ${tr('serie completate','sets completed')}</b><small class="wk-cmp-detail">${d.e.length} ${pl(d.e.length,'esercizio','esercizi','exercise','exercises')}</small></span><span class="wk-chev">${ic('chev')}</span></span></button>
     <div class="wk-body"><div class="wk-in"><ul>${d.e.map(e=>`<li><i style="--c:${col(e.g)}"></i><em>${esc(e.n)}</em><span>${exInfo(e)}</span></li>`).join('')}${!d.e.length?`<li class="more">${tr('Nessun esercizio','No exercises')}</li>`:''}</ul>
     <button class="btn-ghost block" data-go="day/${d.id}" data-start="${d.id}">${ic('dumb')}${tr('Apri allenamento','Open workout')}</button></div></div></div>`}).join('')+`</div>`;
   return h;
@@ -2290,7 +2301,7 @@ document.addEventListener('click',ev=>{
    case 'editday':dayForm(S.days.find(d=>d.id==t.dataset.d));break;
    case 'saveday':{const n=$('f-n').value.trim();if(!n){toast(tr('Scrivi il nome dell\'allenamento','Enter the workout name'));break}
      if(t.dataset.d){const d=S.days.find(d=>d.id==t.dataset.d);if(!d)break;d.n=n;flush();closeSheet();render()}
-     else{const d={id:uid(),n,color:DAYC[S.days.length%DAYC.length],e:[]};S.days.push(d);NEW_WORKOUT_ID=d.id;flush();closeSheet();goTab('workouts');setTimeout(()=>{const card=document.querySelector(`.wk[data-d="${d.id}"]`);if(card){card.classList.remove('workout-created-pulse');void card.offsetWidth;card.classList.add('workout-created-pulse');if(card.scrollIntoView)card.scrollIntoView({block:'center',behavior:'smooth'})}setTimeout(()=>{if(NEW_WORKOUT_ID===d.id)NEW_WORKOUT_ID='';if(card)card.classList.remove('workout-created-pulse')},1900)},180)}break}
+     else{const d={id:uid(),n,color:DAYC[S.days.length%DAYC.length],e:[]};S.days.push(d);NEW_WORKOUT_ID=d.id;flush();closeSheet();goTab('workouts');setTimeout(()=>{const card=document.querySelector(`.wk[data-d="${d.id}"]`);if(card){card.classList.remove('workout-created-pulse');void card.offsetWidth;card.classList.add('workout-created-pulse');if(card.scrollIntoView)card.scrollIntoView({block:'center',behavior:'smooth'})}setTimeout(()=>{if(NEW_WORKOUT_ID===d.id)NEW_WORKOUT_ID='';if(card)card.classList.remove('workout-created-pulse')},1750)},180)}break}
    case 'delday':{const D=S.days.find(d=>d.id==t.dataset.d);if(!D)break;askDelete('day',D.id);break}
    case 'confirmdelete':{const q=PDEL;PDEL=null;closeSheet();if(!q)break;if(q.kind==='day'){const D=S.days.find(d=>d.id==q.id);if(!D)break;const u=undoSnap(tr('Allenamento eliminato','Workout deleted'));S.days=S.days.filter(d=>d.id!=q.id);if(S.last==q.id)S.last=null;flush();u();if(/^#(day\/|staff\/c\/\d+\/)/.test(location.hash))goBackFromDay();else render()}else{const found=findE(q.id),D=found.d,E=found.e;if(!D||!E)break;const u=undoSnap(tr('Esercizio eliminato','Exercise deleted'));D.e=D.e.filter(x=>x.id!=q.id);flush();u();render()}break}
    case 'pickcol':colorSheet(t.dataset.g);break;
