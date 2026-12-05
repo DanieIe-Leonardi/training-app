@@ -1819,3 +1819,125 @@ body:has(#rest:not(.hidden)) .toast{bottom:calc(144px + var(--rest-h) + env(safe
 .widget-drag-active .widget-card:not(.widget-dragging){animation:none!important;will-change:transform;transition-property:box-shadow,border-color!important}
 .widget-card.widget-flip-moving{will-change:transform;backface-visibility:hidden}
 .widget-card.widget-dragging{touch-action:none;will-change:translate,transform;backface-visibility:hidden}
+
+/* ---- Total Lifted: traguardi, oggetti sbloccati e badge ---- */
+.lift-earned{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;min-height:20px}
+.lift-earned-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:7px;background:var(--accent-soft);font-size:14px;line-height:1}
+.lift-last-goal{margin-top:5px;font-size:10px;font-weight:750;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lift-achievements{margin-top:14px}
+.lift-achievement-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:8px;margin-top:12px}
+.lift-achievement{display:grid;grid-template-columns:27px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 6px;min-height:48px;padding:7px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}
+.lift-achievement>span{grid-row:1/3;font-size:20px;text-align:center;filter:grayscale(1);opacity:.42}
+.lift-achievement>b{font-size:10.5px;line-height:1.15;overflow-wrap:anywhere}
+.lift-achievement>small{font-size:9.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lift-achievement.earned{border-color:color-mix(in srgb,var(--accent) 50%,var(--line));background:var(--accent-soft)}
+.lift-achievement.earned>span{filter:none;opacity:1}
+.lift-achievement.earned>small{color:var(--accent);font-weight:800}
+
+/* ---- Progress / Workout Timer ---- */
+.wtime-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.wtime-stats>.card{min-width:0;margin:0;padding:11px 9px}
+.wtime-stats span{display:block;color:var(--muted);font-size:10px;line-height:1.2;min-height:25px}
+.wtime-stats b{display:block;margin-top:5px;font-size:clamp(13px,3.8vw,19px);line-height:1.15;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.03em;overflow-wrap:anywhere}
+.wtime-card h4,.wtime-history h4{margin-bottom:5px}
+.wtime-chart{display:block;width:100%;height:auto;max-height:230px;overflow:visible;margin-top:9px}
+.wtime-chart line{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.wtime-chart text{font-size:9px;fill:var(--muted);text-anchor:start}
+.wtime-chart .wtime-x{text-anchor:middle}
+.wtime-bar{fill:var(--accent);opacity:.82}
+.wtime-bar.live{opacity:1;animation:wtimeBarPulse 1.4s ease-in-out infinite alternate}
+@keyframes wtimeBarPulse{from{opacity:.55}to{opacity:1}}
+.wtime-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:12px;line-height:1.45;border:1px dashed var(--line);border-radius:12px}
+.wtime-history .wkrow{min-height:48px}
+@media(max-width:370px){.wtime-stats{gap:6px}.wtime-stats>.card{padding:9px 7px}.wtime-stats span{font-size:9px}.wtime-stats b{font-size:12px}}
+
+/* ---- Anteprime Add Widget: vere proporzioni e miniature specifiche ---- */
+.widget-catalog-row{min-height:84px}
+.widget-catalog-preview{display:block;align-self:center;flex:none;margin:0 auto;border-radius:10px;background:var(--surface-2);box-shadow:inset 0 0 0 1px rgba(255,255,255,.025)}
+.wcp-head{height:25%;min-height:7px;max-height:17px;padding:3px 5px;gap:3px}
+.wcp-head>span{width:12px;height:12px}
+.wcp-head>span svg{width:11px;height:11px}
+.wcp-head>i{height:2px;width:11px}
+.wcp-head>i:last-child{width:6px}
+.wcp-content{position:absolute;inset:27% 5px 5px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ink)}
+.wcp-content b{font-size:10px;line-height:1.05;font-weight:850;letter-spacing:-.025em}
+.wcp-content small{font-size:7px;font-weight:700;color:var(--muted)}
+.wcp-content em,.wcp-content span{font-size:7px;font-style:normal;color:var(--muted)}
+.wcp-content i{display:block}
+.wcp-workouts{width:100%;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.wcp-workouts b{font-size:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcp-workouts i{height:2px;border-radius:3px;background:var(--line);width:86%}
+.wcp-workouts i:nth-of-type(2){width:66%}
+.wcp-next{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.wcp-next small{font-size:5px;letter-spacing:.04em;color:var(--accent);font-weight:850;white-space:nowrap}
+.wcp-next b{font-size:8px;white-space:nowrap;max-width:100%;overflow:hidden}
+.wcp-next>i{width:100%;height:3px;border-radius:3px;background:linear-gradient(90deg,var(--accent) 55%,var(--line) 55%)}
+.wcp-next>span{display:flex;align-items:center;gap:2px;padding:2px 4px;border-radius:5px;background:var(--accent-soft);font-size:6px;color:var(--accent)}
+.wcp-next>span svg{width:7px;height:7px}
+.wcp-hydration,.wcp-weight,.wcp-pr,.wcp-lift,.wcp-best{display:flex;align-items:center;justify-content:center;gap:5px;width:100%}
+.wcp-hydration>span{font-size:16px}
+.wcp-hydration b,.wcp-weight>b,.wcp-pr>b,.wcp-lift>b,.wcp-best>b{font-size:14px;white-space:nowrap}
+.wcp-hydration b small,.wcp-weight b small,.wcp-pr b small,.wcp-lift b small,.wcp-best b small{font-size:7px;color:var(--muted)}
+.wcp-hydration>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.wcp-hydration i,.wcp-sets>i,.wcp-current>i{height:3px;width:100%;border-radius:5px;background:var(--line);overflow:hidden}
+.wcp-hydration i:after{content:"";display:block;width:72%;height:100%;background:var(--accent);border-radius:5px}
+.wcp-streak,.wcp-days{width:100%;display:flex;flex-direction:column;gap:7px;align-items:center}
+.wcp-streak>b,.wcp-days>b{font-size:15px}
+.wcp-streak>b small,.wcp-days>b small{font-size:8px;color:var(--muted)}
+.wcp-streak>div,.wcp-days>span{display:flex;gap:3px;align-items:center;justify-content:center}
+.wcp-streak i,.wcp-days i{width:5px;height:5px;border-radius:50%;background:var(--line)}
+.wcp-streak i.on,.wcp-days i.on{background:var(--accent)}
+.wcp-weight{flex-direction:column;gap:3px}
+.wcp-weight svg,.wcp-trend svg{width:90%;height:19px;overflow:visible}
+.wcp-weight svg path,.wcp-trend svg path{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.wcp-pr{gap:3px;flex-direction:column}
+.wcp-pr>span{font-size:13px}
+.wcp-pr em{font-size:6px}
+.wcp-rest{display:flex;flex-direction:column;align-items:center;gap:3px}
+.wcp-rest>i{width:21px;height:21px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);border-right-color:var(--accent)}
+.wcp-rest>b,.wcp-timer>b{font-size:10px;font-variant-numeric:tabular-nums}
+.wcp-rest>small{font-size:6px;color:var(--muted)}
+.wcp-timer{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wcp-timer>span{display:flex;gap:4px}
+.wcp-timer>span i{width:8px;height:6px;border-radius:3px;background:var(--accent-soft);border:1px solid var(--line)}
+.wcp-goal{display:flex;align-items:center;gap:5px}
+.wcp-goal>i{width:28px;height:28px;border-radius:50%;border:4px solid var(--accent);border-right-color:var(--line);display:grid;place-items:center;font-style:normal}
+.wcp-goal>i b{font-size:7px}
+.wcp-goal>span{font-size:7px;color:var(--muted)}
+.wcp-lift{flex-direction:column;gap:3px}
+.wcp-lift>span{font-size:9px;white-space:nowrap}
+.wcp-sets,.wcp-current{width:100%;display:flex;flex-direction:column;gap:4px}
+.wcp-sets>b{font-size:17px}
+.wcp-sets>b small{font-size:8px;color:var(--muted)}
+.wcp-sets>i em,.wcp-current>i em{display:block;width:75%;height:100%;border-radius:5px;background:var(--accent)}
+.wcp-sets>span,.wcp-current>span{font-size:7px;color:var(--muted)}
+.wcp-trend{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px}
+.wcp-trend>b{font-size:14px;color:var(--accent)}
+.wcp-count,.wcp-muscle{display:flex;flex-direction:column;align-items:center;gap:2px}
+.wcp-count>b{font-size:22px}
+.wcp-count>span,.wcp-muscle>b{font-size:8px;color:var(--muted)}
+.wcp-muscle>span{font-size:24px;color:var(--accent)}
+.wcp-activity{width:100%;height:80%;display:flex;align-items:flex-end;justify-content:space-around;gap:3px;padding:2px 1px}
+.wcp-activity i{width:7px;max-height:100%;border-radius:3px 3px 1px 1px;background:var(--line)}
+.wcp-activity i.on{background:var(--accent)}
+.wcp-best{flex-direction:column;gap:2px}
+.wcp-best>b{font-size:17px}
+.wcp-best>span,.wcp-best>em{font-size:7px}
+.wcp-default>b{font-size:16px}
+@media(max-width:370px){.widget-catalog-preview{max-width:68px}}
+
+/* ---- Feedback: nuovo allenamento appena creato ---- */
+@keyframes workoutCreatedPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent);border-color:var(--line)}18%,58%{transform:scale(1.025);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 24%,transparent);border-color:var(--accent)}36%,76%{transform:scale(1);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent)}}
+.wk.workout-created-pulse{animation:workoutCreatedPulse .48s ease-in-out 3}
+
+/* ---- Widget edit: jiggle leggermente più evidente, simile alla Home di iPhone ---- */
+@keyframes widgetEditIphoneA{0%,100%{rotate:-.9deg}50%{rotate:.9deg}}
+@keyframes widgetEditIphoneB{0%,100%{rotate:.78deg}50%{rotate:-.82deg}}
+.widget-card.widget-editing,
+.widget-card.widget-editing:nth-child(even),
+.widget-card.widget-editing:nth-child(3n){animation:widgetEditIphoneA .39s ease-in-out infinite!important;transform-origin:50% 50%}
+.widget-card.widget-editing:nth-child(even){animation-name:widgetEditIphoneB!important;animation-delay:-.17s!important}
+.widget-card.widget-editing:nth-child(3n){animation-delay:-.29s!important}
+.widget-card.widget-editing.widget-dragging{animation:none!important}
+@media(prefers-reduced-motion:reduce){.widget-card.widget-editing,.wk.workout-created-pulse,.wtime-bar.live{animation:none!important}}
+:root[data-motion=reduced] .widget-card.widget-editing{animation:none!important}
